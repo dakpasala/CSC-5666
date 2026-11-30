@@ -97,20 +97,20 @@ two separation checks that the size of the latent vectors affects most.
 | Change from the smaller model | Parameters | Val. cross-entropy | Timing information in amount vector | Total information in timing vector |
 | --- | ---: | ---: | ---: | ---: |
 | Smaller model (starting point) | 62K | 0.540 | 0.014 | 0.288 |
-| Embedding 32 | | 0.522 | 0.003 | 0.299 |
-| Decoder 3 × 256 | | 0.527 | 0.022 | 0.284 |
-| Eight clock harmonics | | 0.540 | 0.012 | 0.333 |
-| GRU 128 per direction | | 0.475 | 0.018 | 0.285 |
-| Two GRU layers | | 0.494 | 0.014 | 0.263 |
+| Embedding 32 | 68K | 0.522 | 0.003 | 0.299 |
+| Decoder 3 × 256 | 183K | 0.527 | 0.022 | 0.284 |
+| Eight clock harmonics | 63K | 0.540 | 0.012 | 0.333 |
+| GRU 128 per direction | 149K | 0.475 | 0.018 | 0.285 |
+| Two GRU layers | 136K | 0.494 | 0.014 | 0.263 |
 | All of the above (GRU 128 × 2) | 581K | 0.421 | 0.002 | 0.233 |
 | GRU 192 × 2 | 1.09M | 0.385 | 0.003 | 0.221 |
 | GRU 256 × 2 | 1.80M | 0.384 | 0.006 | 0.204 |
 | GRU 128 × 2, trained for 80 epochs | 581K | 0.372 | 0.006 | 0.222 |
 | GRU 192 × 2 with a GRU decoder | 1.08M | 0.395 | -0.006 | 0.298 |
-| Timing vector 32 (smaller model) | | 0.527 | 0.012 | 0.371 |
-| Amount vector 12 (smaller model) | | 0.560 | 0.039 | 0.281 |
-| Both larger vectors (smaller model) | | 0.526 | 0.071 | 0.331 |
-| Timing vector 32 (GRU 128 × 2) | | 0.383 | 0.031 | 0.356 |
+| Timing vector 32 (smaller model) | 68K | 0.527 | 0.012 | 0.371 |
+| Amount vector 12 (smaller model) | 63K | 0.560 | 0.039 | 0.281 |
+| Both larger vectors (smaller model) | 70K | 0.526 | 0.071 | 0.331 |
+| Timing vector 32 (GRU 128 × 2) | 594K | 0.383 | 0.031 | 0.356 |
 | **GRU 192 × 2, trained on 2022 to 2024 (final)** | **1.09M** | **0.314** | **-0.004** | **0.233** |
 
 *Information columns are probe R² values on 2022 validation; lower is cleaner. Our pass limits were 0.05 for timing
