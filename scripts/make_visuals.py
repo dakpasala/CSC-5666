@@ -1,4 +1,5 @@
-"""Figures for the report and presentation, written to visuals/. 2022 validation data only (no test year is read).
+"""Figures for the report and presentation, written to visuals/. 2022 validation data by default; --year 2025 draws the
+data-based figures for the already scored 2025 test year instead (all fitting still on 2022 training days).
 
 Usage:
     OMP_NUM_THREADS=1 python scripts/make_visuals.py            # all figures
@@ -70,12 +71,27 @@ def latest(pat: str) -> Path:
 
 
 class Data:
-    def __init__(self) -> None:
+    """2022 diaries; `tr` marks 2022 training days (used for every fit) and `va` the days the figures show.
+
+    By default those are the 2022 validation days. With `eval_year`, they are every diary of that year instead
+    (for figures of an already scored test year); all fitting still uses 2022 training days only."""
+
+    def __init__(self, eval_year: int | None = None) -> None:
         z = np.load(ROOT / "data/processed/2022/sequences.npz")
         self.cats = [str(c) for c in z["categories"]]
         self.seq, self.split = z["seq"].astype(np.int64), z["split"].astype(str)
         self.tr, self.va = self.split == "train", self.split == "val"
         self.start = int(z["diary_start_clock_minute"])
+        self.eval_name, self.suffix = "validation", ""
+        if eval_year is not None:
+            ze = np.load(ROOT / f"data/processed/{eval_year}/sequences.npz")
+            assert [str(c) for c in ze["categories"]] == self.cats
+            train = self.seq[self.tr]
+            self.seq = np.concatenate([train, ze["seq"].astype(np.int64)])
+            self.tr = np.arange(len(self.seq)) < len(train)
+            self.va = ~self.tr
+            self.split = np.where(self.tr, "train", "eval")
+            self.eval_name, self.suffix = f"{eval_year} test", f"_{eval_year}"
         # Fold to 9 display classes: the 8 shown activities, then "other".
         fold = np.full(len(self.cats), len(SHOWN))
         for i, c in enumerate(SHOWN):
@@ -108,8 +124,12 @@ def decode_days(model, seq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return logp.argmax(-1), exact_budget_decode(logp, integer_budgets(np.exp(logp).mean(1), logp.shape[1]))
 
 
+SUFFIX = ""   # set from --year so test-year figures get their own file names
+
+
 def save(fig, name: str) -> None:
     OUT.mkdir(exist_ok=True)
+    name = name.replace(".png", f"{SUFFIX}.png")
     fig.savefig(OUT / name, dpi=200, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote visuals/{name}", flush=True)
@@ -238,7 +258,7 @@ def fig_reconstructions(d: Data) -> None:
         for y in np.arange(0.5, 3.5):
             ax.axhline(y, color=SURFACE, lw=2)
         ax.spines[:].set_visible(False)
-        ax.set_title(f"Validation day {k + 1} ({'work day' if k < 2 else 'non-work day'})", loc="left", fontsize=8.5)
+        ax.set_title(f"{d.eval_name.capitalize()} day {k + 1} ({'work day' if k < 2 else 'non-work day'})", loc="left", fontsize=8.5)
         time_axis(ax, d, labels=k == len(pick) - 1)
     fig.legend(handles=legend_handles(d), ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.04), fontsize=7.5)
     fig.suptitle("Rebuilding held-out days: v3 versus the final model", x=0.01, ha="left", fontweight="bold")
@@ -248,9 +268,16 @@ def fig_reconstructions(d: Data) -> None:
 
 # ----------------------------------------------------------------------------------------------- figure 3
 def fig_pair_test(d: Data) -> None:
-    # Validation means over six seeds, from docs/v3_final_val.md and docs/v3_mbig2_final_val.md.
-    vals = {"v3": {"Shift": (0.019, 0.370), "Block swap": (0.029, 0.290)},
-            "Final model": {"Shift": (0.015, 0.406), "Block swap": (0.025, 0.425)}}
+    # Means over six seeds. Validation: docs/v3_final_val.md, docs/v3_mbig2_final_val.md.
+    # 2025 test: docs/v3_final_test.md, docs/v3_mbig2_final_test.md.
+    if d.suffix == "_2025":
+        vals = {"v3": {"Shift": (0.019, 0.364), "Block swap": (0.029, 0.283)},
+                "Final model": {"Shift": (0.016, 0.407), "Block swap": (0.026, 0.421)}}
+    elif d.suffix == "":
+        vals = {"v3": {"Shift": (0.019, 0.370), "Block swap": (0.029, 0.290)},
+                "Final model": {"Shift": (0.015, 0.406), "Block swap": (0.025, 0.425)}}
+    else:
+        raise ValueError(f"no pair-test values recorded for {d.eval_name}")
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.2), sharey=True)
     w = 0.34
     for ax, (model, v) in zip(axes, vals.items()):
@@ -272,8 +299,8 @@ def fig_pair_test(d: Data) -> None:
     axes[0].set_ylim(0, 0.5)
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, l, ncol=2, loc="upper left", bbox_to_anchor=(0.01, 0.9), fontsize=8)
-    fig.suptitle("Rearranging a day without changing its totals moves the timing vector, not the amount vector",
-                 x=0.01, ha="left", fontweight="bold", fontsize=9.5)
+    fig.suptitle("Rearranging a day without changing its totals moves the timing vector, not the amount vector"
+                 f"\n({d.eval_name} days, mean of six models)", x=0.01, ha="left", fontweight="bold", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.84))
     save(fig, "fig3_pair_test.png")
 
@@ -308,7 +335,7 @@ def fig_embeddings(d: Data, emb: dict) -> None:
         ax.set_xlabel(f"PC1 ({p.explained_variance_ratio_[0]:.0%} of variance)")
         ax.set_ylabel(f"PC2 ({p.explained_variance_ratio_[1]:.0%})")
         ax.tick_params(length=0)
-    fig.suptitle("What each vector encodes (final model, seed 42, 1,627 validation days)", x=0.01, ha="left",
+    fig.suptitle(f"What each vector encodes (final model, seed 42, {d.va.sum():,} {d.eval_name} days)", x=0.01, ha="left",
                  fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     save(fig, "fig4_embeddings.png")
@@ -427,7 +454,7 @@ def fig_rhythm_axis(d: Data, emb: dict) -> None:
     ax.scatter(score["A"], score["B"], s=9, lw=0, color=SERIES[0], alpha=0.6)
     ax.set_xlabel("Ensemble A: early-to-late score")
     ax.set_ylabel("Ensemble B: early-to-late score")
-    ax.set_title(f"Early-to-late score from two independent ensembles\n(Spearman ρ = {rho:.2f}, 1,627 validation days)",
+    ax.set_title(f"Early-to-late score from two independent ensembles\n(Spearman ρ = {rho:.2f}, {d.va.sum():,} {d.eval_name} days)",
                  loc="left", fontsize=9)
     ax.grid(True, color=GRID, lw=0.8)
     ax.set_axisbelow(True)
@@ -489,9 +516,13 @@ FIGS = {0: fig_equal_totals, 1: fig_architecture, 2: fig_reconstructions, 3: fig
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", type=int, default=[0, 1, 2, 3, 4, 5, 6, 7])
+    ap.add_argument("--year", type=int, default=None,
+                    help="show an already scored test year (e.g. 2025) instead of 2022 validation; files get a _YEAR suffix")
     args = ap.parse_args()
     torch.set_num_threads(1)
-    d = Data()
+    global SUFFIX
+    d = Data(args.year)
+    SUFFIX = d.suffix
     for k in args.only:
         if k in FIGS:
             FIGS[k](d)
