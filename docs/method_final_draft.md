@@ -123,10 +123,10 @@ in the amount vector and 0.38 for totals in the timing vector.*
 The encoder mattered most. Widening the GRU to 128 units per direction gave the largest single improvement, and a
 second GRU layer helped further. Enlarging the decoder or the embedding helped only slightly, and adding clock
 harmonics made no measurable difference on its own. We kept the larger embedding, decoder and harmonics because the
-combined model, with all changes together, reached a lower error than any single change.
+combined model, with all changes together, reached a lower error than any single change. The encoder matters most because each slot's output is the model's only record of what happens around that slot: a wider GRU leaves room for finer detail such as a meal or a short trip, and a second layer, which reads the first layer's outputs, can combine simple patterns into longer ones, such as a commute followed by a work block. The embedding matters little, likely because 13 activity categories are already well separated in 16 dimensions.
 
 We then increased the GRU size. Moving from 128 to 192 units per direction lowered the validation error from 0.421 to
-0.385, but 256 units, with 1.8 million parameters, gave no further gain (0.384). We therefore kept 192 units. Training
+0.385, but 256 units, with 1.8 million parameters, gave no further gain (0.384). We therefore kept 192 units. A likely reason for this ceiling is the bottleneck in the middle of the model: whatever the encoder learns must pass through the 24 latent numbers, and at 192 units the encoder already fills them about as well as they can be filled. The per-slot decoder and the natural variation in exactly when people do things probably add to the ceiling. Training
 the smaller combined model for 80 epochs instead of 40 reached a similar error (0.372), and its validation loss was
 nearly flat by the end, so longer training was not the main lever.
 
@@ -146,7 +146,7 @@ amount of data, rather than model size, was the remaining limit. Training the sa
 the 2022 training split plus all of 2023 and 2024 lowered the validation error from 0.385 to 0.314, the largest
 improvement in the search, while keeping the separation clean. Part of this gain may come from the larger number of
 training steps that the extra data provides. However, training twice as long on 2022 alone helped much less, which
-suggests that most of the gain comes from the additional days.
+suggests that most of the gain comes from the additional days. A 1.8-million-parameter model trained on the same three years improved on it by less than one percent (about 0.32 against 0.322 in training-time validation; [insert final evaluated value]), so we kept the smaller model. That the larger model did not pull ahead even with more data supports the bottleneck explanation above.
 
 None of the larger models produced more stable groups. Agreement between the groups of models with different seeds
 stayed between 0.11 and 0.21 for every setting, compared with 0.17 for the smaller model.
