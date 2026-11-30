@@ -115,6 +115,44 @@ def save(fig, name: str) -> None:
     print(f"wrote visuals/{name}", flush=True)
 
 
+
+# ----------------------------------------------------------------------------------------------- figure 0
+EQUAL_TOTALS_ROWS = (3372, 513)   # 2022 validation diaries found by matching totals (75 minutes apart) with work
+                                  # centred about 8 hours apart; see the figure caption.
+
+
+def fig_equal_totals(d: Data) -> None:
+    rows = list(EQUAL_TOTALS_ROWS)
+    assert all(d.va[r] for r in rows), "example days must be validation diaries"
+    days = d.seq[rows]
+    names = ["Day A: daytime work", "Day B: evening work"]
+    hours = np.stack([np.bincount(d.fold[x], minlength=len(SHOWN) + 1) * 5 / 60 for x in days])
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(9, 2.4), gridspec_kw={"width_ratios": [5, 1.25], "wspace": 0.08})
+    ax.imshow(d.fold[days], aspect="auto", cmap=d.cmap, vmin=-0.5, vmax=len(SHOWN) + 0.5, interpolation="nearest")
+    ax.axhline(0.5, color=SURFACE, lw=4)
+    ax.set_yticks([0, 1], names, fontsize=8.5)
+    ax.spines[:].set_visible(False)
+    time_axis(ax, d)
+    ax.set_title("When activities happen", loc="left", fontsize=9)
+    left = np.zeros(2)
+    for k in range(len(SHOWN) + 1):
+        bx.barh([0, 1], hours[:, k], left=left, color=(SERIES + [OTHER_GRAY])[k], height=0.84, edgecolor=SURFACE, lw=1)
+        left += hours[:, k]
+    bx.set_ylim(1.5, -0.5)
+    bx.set_xlim(0, 24)
+    bx.set_xticks([12, 24], ["12 h", "24 h"])
+    bx.set_yticks([])
+    bx.spines[:].set_visible(False)
+    bx.tick_params(length=0)
+    bx.set_title("Total time", loc="left", fontsize=9)
+    w, s_ = SHOWN.index("work"), SHOWN.index("sleep")
+    present = [h for k, h in enumerate(legend_handles(d)) if hours[:, k].sum() > 0]   # only activities on these days
+    fig.legend(handles=present, ncol=len(present), loc="lower center", bbox_to_anchor=(0.5, -0.16), fontsize=7)
+    fig.suptitle(f"Same totals, different days: both sleep about {hours[:, s_].mean():.1f} h and work about "
+                 f"{hours[:, w].mean():.1f} h", x=0.01, ha="left", fontweight="bold", fontsize=10)
+    fig.subplots_adjust(top=0.78)
+    save(fig, "fig0_equal_totals.png")
+
 # ----------------------------------------------------------------------------------------------- figure 1
 def fig_architecture(_d: Data) -> None:
     fig, ax = plt.subplots(figsize=(12.3, 6))
@@ -445,12 +483,12 @@ def fig_model_selection(_d: Data) -> None:
     save(fig, "fig7_model_selection.png")
 
 
-FIGS = {1: fig_architecture, 2: fig_reconstructions, 3: fig_pair_test, 7: fig_model_selection}
+FIGS = {0: fig_equal_totals, 1: fig_architecture, 2: fig_reconstructions, 3: fig_pair_test, 7: fig_model_selection}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", nargs="*", type=int, default=[1, 2, 3, 4, 5, 6, 7])
+    ap.add_argument("--only", nargs="*", type=int, default=[0, 1, 2, 3, 4, 5, 6, 7])
     args = ap.parse_args()
     torch.set_num_threads(1)
     d = Data()
