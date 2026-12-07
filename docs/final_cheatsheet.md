@@ -56,7 +56,7 @@ amount head (training only): amount vector 8 → 32 → 13 activity shares
 | S1 | Totals readable from amount vector? (R²) | ≥ 0.85 | 0.923 | **0.911** | ✅ | 0.906 |
 | S2 | Timing kept out of amount vector? | ≤ 0.05 | 0.015 | **0.008** | ✅ | 0.004 |
 | S3 | Timing vector knows *when*, beyond totals? | ≥ 0.50 | 0.618 | **0.598** | ✅ | 0.599 |
-| S4 | Timing vector avoids copying the totals? | ≤ 0.38 | 0.279 | **0.235** | ✅ | 0.243 |
+| S4 | Timing vector avoids copying the totals? | ≤ 0.38 (half of clock features) | 0.279 | **0.235** | ✅ | 0.243 |
 | S5a | Decoder uses amount vector? (error with another day's) | ≥ 2 × own | 3.43 (own 0.57) | **3.94** (own 0.33) | ✅ | 4.01 (own 0.31) |
 | S5b | Decoder uses timing vector? | ≥ 2 × own | 2.30 | **3.19** | ✅ | 3.06 |
 | S6a | Amount vector ignores a shift? | ≤ ¼ of timing's move | 0.019 (timing 0.36) | **0.016** (timing 0.41) | ✅ | 0.015 |
