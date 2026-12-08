@@ -1,0 +1,492 @@
+\documentclass{article}
+
+% NeurIPS 2026 style. [preprint] shows the author names with a "Preprint." footer.
+% For an anonymous submission use \usepackage{neurips_2026}; for camera-ready use [main, final].
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{amsmath}        % equations
+\usepackage{amssymb}        % \mathbb, \odot
+\usepackage{graphicx}       % figures
+\usepackage{float}          % [H] keeps appendix items in order
+\usepackage{tabularx}       % tables that fit the text width
+\usepackage{array}          % column alignment in tables
+\usepackage{textcomp}       % text symbols
+\usepackage{newunicodechar} % print the paper's Unicode symbols exactly as written
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{²}{\textsuperscript{2}}
+\newunicodechar{¼}{\nicefrac{1}{4}}
+\newunicodechar{½}{\nicefrac{1}{2}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{ä}{\"a}
+\newunicodechar{ë}{\"e}
+\newunicodechar{ö}{\"o}
+\newunicodechar{κ}{\ensuremath{\kappa}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{–}{--}
+\newunicodechar{—}{---}
+\newunicodechar{’}{'}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+
+\title{Separating Schedules using a Variational Autoencoder}
+
+\author{%
+  Braeden Alonge, Kevin Beltran, Nickaan Jahadi, Dakshesh Pasala \\
+  CSC 5666 Final Project Paper
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Daily activity totals describe what people do throughout the day, but they leave out how a day is organized. For example, two people each sleep for eight hours and work for eight hours, but their schedules are completely different. We investigate whether a sequence variational autoencoder (VAE) can separate these two aspects cleanly. Using American Time Use Survey (ATUS) diaries, we train an encoder that outputs an amount vector and timing vector, and the decoder uses both vectors to reconstruct the day. During training, each diary is placed in a pair, where its correspondent is a version that preserves its activity totals, and the model is penalized if the amount vector is changed between the two versions. In the held-out years (2023, 2024, and 2025), the amount vector predicts activity totals well and has little additional timing information. The timing vector captures information about the schedule beyond the totals. A larger version trained on three years of diaries (2022 train + 2023 + 2024), rebuilds 2025 days more accurately (cross-entropy 0.327 compared to 0.567 for the smaller model; 2025 was a second evaluation) while preserving the separation. However, the timing vector doesn’t beat a single joint representation. Its groups are not as stable as those from the hand-built timing features, and the larger model’s groups follow sleep timing less. These results support the separation of amount and timing. The question of whether the learned timing representation provides more of an advantage over simple features is something that can still be addressed.
+\end{abstract}
+
+\section*{1. Introduction}
+
+Two days can have the exact same amount of sleep and work, but can follow different schedules. Someone who works from 9 a.m. to 5 p.m. and sleeps overnight can have the exact same activity totals as someone who works an evening shift and sleeps into the afternoon. Examining totals would hide this difference.
+
+We ask if a sequence model can learn separate representations of activity totals and daily organization. We train it on pairs of days that have equivalent activity totals, but different arrangements. This gives the model a direct example of what should stay constant and what should change.
+
+We’re also taking a look at whether this learned representation is useful compared to simpler alternatives. Features such as activity start times and the number of activity blocks may be enough to group days without issues. If they do well, that is a useful result.
+
+Each ATUS diary is a description of a single day for one person. Any patterns we identify describe only individual days, not a person’s usual lifestyle.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig0_equal_totals.png}
+\par\smallskip
+{\small \textit{Figure 0: Two days that have similar amounts, but are completely different days. When describing these two days using amounts, they sound the exact same. However, their timing representations are completely different. We use a VAE to learn that separation.}}
+\end{figure}
+
+\section*{2. Related work}
+
+Li and Mandt (2018) worked on something similar by developing a sequence model that separates information that remains consistent across a sequence from information that keeps changing. We use their idea of using separate latent representations, but our task differs from their video application. Both of our vectors describe a single day: one is representing activity totals and the other is representing timing. Hsu et al. (2017) was able to separate information at different levels of a sequence and distinguish sequence-level factors  from segment-level factors. Their work helped us understand the idea of two representations.
+
+Locatello et al. (2019) showed that models learning separate representations need some sort of guidance beyond the inputs we feed it. Our training pairs are able to give the model guidance. Locatello et al. (2020) investigated learning from pairs of examples that share factors. In our case, we know what each pair’s factor shares because arranging a diary still keeps the activity totals the same. This is how we’re able to penalize differences between the pair’s amount vectors.
+
+\section*{3. Data and Problem Formulation}
+
+We use the American Time Use Survey (ATUS) from the U.S. Bureau of Labor Statistics. Each record is one person’s diary of a single day: a list of activity episodes with durations. The diary window runs from 4:00 a.m. to 4:00 a.m. the next day. We downloaded the 2022, 2023, 2024 and 2025 activity and respondent files from the BLS year pages and left the raw files unchanged. Survey weights, the day of the week, and demographics are separated into another table so that they are not inputs to the model. The 2022 activity file contains 146,393 episodes and 8,136 diaries, the 2023 file contains 153,120 episodes and 8,548 diaries, the 2024 file contains 139,535 episodes and 7,669 diaries, and the 2025 file contains 114,151 episodes and 6,146 diaries. The 2025 file has no October diaries because there wasn’t any data collected during the federal government shutdown. For every year, we tested and ensured that episodes are in order, each duration is at least one minute,  there are no gaps/overlaps in the days, and there are no duplicate rows.
+
+We map the official activity codes to 13 categories: sleep, personal care, eating and drinking, household work, caregiving, paid work, education, shopping and services, leisure and socializing, exercise, travel, other, and unknown. Refused or unclear codes go to unknown, which is 0.75\% of 2022 minutes. Each day is then cut into 288 bins of five minutes. A bin receives the category that fills most of that bin, and if two categories tie, the one that appears first in the bin wins. About 93\% of 2022 diaries start in sleep, and about 96\% end in sleep. Sleep that crosses 4:00 a.m. is cut by the window on both sides.
+
+The 2022 diaries are split 80/20 by respondent with a fixed seed: 6,509 for training and 1,627 for validation. A rearranged copy of a diary stays in that diary’s split. The 2023, 2024, and 2025 diaries were held out as test years and each was scored once, only after the model choices for that version were fixed. 2023 was used for v1, 2024 for v2, and 2025 for v3. After those tests, 2023 and 2024 were added as training data for the final model, totaling 22,726 training days. Model selection still uses the 2022 validation split, and 2025 is the only year the final model never sees during training.
+
+\section*{4. Method}
+
+Each diary records a day from 4:00 a.m. to 4:00 a.m. the following morning. This window is divided into 288 five-minute slots and each slot is assigned to one of the 13 activity categories. Each slot also receives the sine and cosine of its time of day. This circular representation keeps times on either side of midnight close to each other.
+
+The encoder represents each activity with a 32-dimensional embedding that’s learned during training and joins it with two clock features (Figure 1). A two-layer bidirectional GRU (Cho et al., 2014; Schuster and Paliwal, 1997) that has 192 units in both directions, processes the sequence from the front and back. Its output at each slot is a vector of 384 numbers that represents information from both earlier and later in the day. We then average these outputs to form a single 384-dimensional summary. Lastly, linear layers predict the mean and variance of two Gaussian distributions. The encoder outputs an eight-dimensional distribution for activity amounts and a sixteen-dimensional distribution for timing (Eq. 1).
+
+\begin{equation}
+q(z_a \mid x) = \mathcal{N}\big(\mu_a, \operatorname{diag}\sigma_a^2\big),\;\; z_a \in \mathbb{R}^{8}; \qquad
+q(z_t \mid x) = \mathcal{N}\big(\mu_t, \operatorname{diag}\sigma_t^2\big),\;\; z_t \in \mathbb{R}^{16}
+\end{equation}
+
+During training, we sample a single vector from each distribution and also use the reparameterization trick (Kingma and Welling, 2014; Eq. 2). This expresses the sample as the mean plus random noise scaled by the standard deviation which allows gradients to pass through the sampling operation. When extracting representations during inference, we only use the means so that each diary gets the same pair of vectors.
+
+\begin{equation}
+z_a = \mu_a + \sigma_a \odot \varepsilon, \qquad z_t = \mu_t + \sigma_t \odot \varepsilon', \qquad
+\varepsilon, \varepsilon' \sim \mathcal{N}(0, I)
+\end{equation}
+
+The decoder uses the amount vector, timing vector and each slot’s clock features to predict an activity distribution for each slot. The clock features also include the sine and cosine of the first eight time-of-day harmonics. A network with three hidden layers of 256 units outputs probabilities for the 13 activities. The decoder also processes every slot and uses the clock features to identify its position in the day. Because the decoder isn’t given the original activity sequence, everything it needs has to be given through the two latent vectors. A separate, smaller network, known as the amount head, uses the amount vector to predict what percent of the day was spent on each activity.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig1_architecture.png}
+\par\smallskip
+{\small \textit{Figure 1: The final model. The encoder reads the 288 slots of a day and produces an amount vector and timing vector; the decoder rebuilds each slot using those 24 numbers and the clock alone, and budgeted decoding turns its probabilities into a day. The amount head predicts the proportion of the day spent on an activity using the amount vector during training.}}
+\end{figure}
+
+For every diary in a training batch, we create a copy that’s been rearranged slightly. Half of the copies are produced by shifting the entire schedule by 30 minutes to two hours in either direction. The rest are produced by swapping two activity blocks, ensuring the blocks that touch the 4:00 a.m. boundary aren’t changed. We confirm that each copy contains the same number of slots for each activity as the original day. Each copy is placed in the same data split as the original diary.
+
+The training loss has four different terms (Eq. 3). The reconstruction term is the cross-entropy between the predicted and observed activities which is averaged over the 288 slots. The KL term is used to encourage the latent distributions to remain close to a normal distribution. This term is also divided by the sequence length to ensure it remains on the same per-slot scale as reconstruction.
+
+The invariance term measures the squared distance between the amount means of an original diary and its rearranged copy. These means should remain close to each other because the rearrangement should only change timing and activity totals should remain the same. The amount prediction term is the cross-entropy between the observed activity shares and those predicted by the amount head. Reconstruction, KL and amount prediction losses are averaged for both the original diaries and their corresponding copies.
+
+\begin{equation}
+\begin{split}
+\mathcal{L} ={}& \frac{1}{T} \sum_{i} -\log p(y_i \mid z_a, z_t, c_i) \\
+&+ \frac{\beta}{T} \Big[ \mathrm{KL}\big(q(z_a \mid x) \,\|\, \mathcal{N}(0, I)\big) + \mathrm{KL}\big(q(z_t \mid x) \,\|\, \mathcal{N}(0, I)\big) \Big] \\
+&+ \lambda_{\mathrm{inv}} \big\| \mu_a(x) - \mu_a(\tilde{x}) \big\|^2 + \lambda_{\mathrm{amt}}\, \mathrm{CE}\big(s, \hat{s}(z_a)\big), \\
+& \qquad T = 288,\; \beta = 1,\; \lambda_{\mathrm{inv}} = 0.3,\; \lambda_{\mathrm{amt}} = 1
+\end{split}
+\end{equation}
+
+The final training set combines the 2022 training split with all diaries from 2023 and 2024, resulting in a total of 22,726 days. The 2022 validation split is used for model selection. 2023 and 2024 served as test years for v1 and v2. They were added to training only after those tests.
+
+We trained the model for 40 epochs using Adam (Kingma and Ba, 2015), a learning rate of 0.001 and batches of 32 diaries. The KL weight linearly goes up during the first three epochs until it reaches its final value (Bowman et al., 2016). After this warmup, we see which checkpoint has the lowest validation loss and retain it. Lastly, we train six models using random seeds 42 through 47.
+
+The easiest way to reconstruct a diary is to choose the most likely activity in each slot. However, this causes an issue: the model can remove short activities like meals because it may receive a probability without being the most likely choice in any of them. Therefore, we used a budgeted decoding procedure. We first sum each activity’s predicted probabilities across 288 slots to see how many slots that activity should occupy (Eq. 4). Then, we convert these estimates into integer budgets that sum to 288.
+
+\begin{equation}
+b_k = \operatorname{round}\Big( \sum_{i=1}^{288} p(k \mid i) \Big), \qquad \sum_k b_k = 288
+\end{equation}
+
+Each activity is then assigned to a slot to maximize the total log probability, ensuring each activity receives the exact number of slots it was allocated. This linear assignment problem is solved using the Hungarian method (Kuhn, 1955; Eq. 5). The activity budgets are calculated using the decoder’s predictions and the true activity totals are unused.
+
+\begin{equation}
+\hat{y} = \arg\max \sum_{i=1}^{288} \log p(\hat{y}_i \mid i) \quad \text{subject to} \quad
+\#\{\, i : \hat{y}_i = k \,\} = b_k \;\; \text{for every activity } k
+\end{equation}
+
+To cluster groups, we concatenate the timing means from three models that use three different seeds, which produces a 48-dimensional representation of each diary. We fit k-means (Lloyd, 1982) with six clusters and 50 restarts using only the 2022 training diaries and repeat the procedure with the remaining three models to form a second ensemble. Comparing the two ensembles allows us to see whether independent sets of training runs produce groups that are similar to each other.
+
+\subsection*{Choosing the model size and training data}
+
+We compared model settings using the 2022 validation split. Each setting was trained with three random seeds for 40 epochs, except for the longer-training comparison included in the table. First, we changed individual components of the smaller model mentioned earlier in this project. The starting model has a 16-dimensional activity embedding, a single-layer bidirectional GRU with 64 units per direction, two decoder layers with 128 units each, and four clock harmonics. This model is around 62,000 parameters. We then tested different combinations of these changes, used larger latent vectors, more training data, and other variations. Table 1 below shows the validation reconstruction cross-entropy alongside two separation checks. These include how much timing information remains in the amount vector and how much information from the activity totals is in the timing vector.
+
+When there were changes to the encoder, that’s what produced the best improvements. Increasing the GRU to 128 units per direction resulted in the largest improvement from an individual change. Adding a second layer also lowered the reconstruction error. Larger activity embeddings and additional decoder layers had smaller gains, while adding more clock harmonics had no effect. These changes were retained because combining all the modifications performed better than individually. The encoder is the most important because each slot’s output is the model’s only record of what happens around that slot. A wider GRU can leave room for finer detail such as a meal or a short trip, and adding a second layer which takes in the first layer’s outputs, can combine simple patterns into longer ones. For example, a commute followed by a work block. The embedding isn’t as important because 13 activity categories are already well separated in 16 dimensions.
+
+Next, we tested wider GRUs within the combined architecture. Increasing the hidden size from 128 to 192 units per direction reduced validation cross-entropy from 0.421 to 0.385. Expanding further to 256 units raised the parameter count to 1.8 million but yielded a negligible improvement, lowering the error only to 0.384 (Figure 2). We therefore selected 192 units per direction. We suspect this performance ceiling is driven by the 24 latent bottleneck. At 192 units, the encoder already saturates them well. The independent per-slot decoder and natural variation in when people do things likely exacerbate this.
+
+Extending training for the 128-unit combined model from 40 to 80 epochs reduced validation cross-entropy to 0.372. However, validation loss plateaued by the end of training, indicating that while longer training helps modestly, it does not help enough to overcome the remaining reconstruction error.
+
+A decoder that processes the slots as a sequence is something we also tested. The per-slot network was replaced with a bidirectional GRU and the model size was almost the same. The latent vectors and clock features were received in sequence, but there was no access to the observed activities. The validation cross-entropy was a bit worse coming out to 0.395 compared to 0.385 for the per-slot decoder.
+
+The sequential decoder also looked like it depended less on the latent representations. When a diary’s amount or timing vector was replaced with another diary’s vector, it caused a smaller increase in reconstruction error compared to the per-slot decoder. The per-slot design was kept because it was better at reconstructing and actually depended on the representations we wanted to learn.
+
+When the latent dimensions were increased, it did not give a clear improvement in reconstruction and weakened the separation. A 32-dimensional timing vector improved reconstruction slightly, but it also contained more about activity totals. A 12-dimensional amount vector also contained more timing information, affecting the amount representation. Both vectors becoming bigger pushed timing leakage (0.071) past our acceptance limit (0.05). Since our main research question is separating amounts from timing, we kept eight dimensions for amounts and sixteen for timing.
+
+Training and validation errors remained around the same for larger models, showing there isn’t any evidence of overfitting. This gave us the thought of providing additional diaries. Using the same 1.09-million parameter architecture, training now included 2023 and 2024, and this reduced the validation cross-entropy from 0.385 to 0.314. The separation checks were well within their limits.
+
+Part of this improvement may come from the larger number of training steps, not the additional days. Training twice as long in 2022 alone produced a small gain, but that’s also because the 128-unit configuration was used compared to the 192-unit model. The results show that additional diaries definitely help, but do not fully separate the effects of having more input data from more training steps. Lastly, a 1.8-million-parameter model trained on the same three years improved on it by less than one percent (about 0.32 against 0.322 in training-time validation) so we kept the smaller model. A larger model not pulling ahead with more data is consistent with the bottleneck we described.
+
+The groups also remained around the same and did not become more reliable when we increased the model size. Agreement between cluster assignments from different seeds was around 0.11 and 0.21 across the tests, compared to 0.17 for the smaller model. This showed us better reconstruction doesn’t mean more consistent grouping.
+
+\section*{5. Experiments and Results}
+
+\subsection*{Protocol}
+
+Throughout several stages, we developed the model. We started with v1, a smaller version of the architecture we mentioned above. It uses a 16-dimensional embedding, a single-layer GRU with 64 units per direction and two decoder layers of 128 units each. Its total parameter count was around 62,000 and reconstructed each slot by choosing the most likely activity. For v2, we tested an alternative approach that placed activity totals directly into the decoder. But, we returned back to v1’s network for v3 and added budgeted decoding and combining three models for grouping days. Lastly, the final model follows v3’s design and training procedure, but has a much larger network that we described above and is trained using three years of data. V1 was evaluated on 2023, v2 on 2024, and both v3 and the final model were evaluated on 2025.
+
+Using the 2022 validation split we selected all modeling settings and evaluated each version on the held-out year. Before each evaluation, we wrote down the success criteria, and saved checksums of the code, configuration and trained models.
+
+The first model, v1, was tested on 8,548 diaries from 2023. V2 was tested on 7,669 diaries from 2024. v3 was tested on 6,146 diaries from 2025 (excluding October because of the federal shutdown). Each version was trained using at least three random seeds, and we report the means and standard deviations when available.
+
+After these tests, we increased the model size and its training data to address oversmoothing. The final model has 1.09 million parameters and is trained using the 2022 training split with all of 2023 and 2024. 2025 is the only year the final model has not been seen, but it has been used once to evaluate v3, so the final model’s results from 2025 are a second evaluation rather than a fresh test. In 2025 the final met 12 of the 16 checks (Table 2). We had predicted 14 out of 16 using the validation set.
+
+We compare our approach across four baselines consistently. We use k-means on activity totals, k-means on hand-built timing features, a 24-dimensional joint vector in a VAE, and our two-vector model that doesn’t contain the invariance term. We also test on an untrained network with the same architecture to see if training makes a difference and if the data itself reveals the answers.
+
+\subsection*{Experiment 1: Does the model separate amount from timing?}
+
+Using rearrangement tests, prediction probes, and vector probing, we test how well the model does. For the rearrangement tests, we change how left-out diaries are organized, but we keep their activity totals the same. We measure the difference of how much each latent vector compares to the distance between two randomly selected days; this is known as pair sensitivity.
+
+Probes are simple predictions trained after the model becomes frozen. These probes take a day’s vector as input and output a prediction that comes directly from the diary, such as minutes of sleep or when work starts. Each probe is trained on 2022 training days scored with R² on held-out days. A higher score means there is more information that can be read from the vector. To see if there is more timing beyond the totals, we train one probe on the activity totals alone and another using the totals plus the vector. The difference between the two is the R² in the timing gain. v1 used nearest-neighbor probes (k = 25), but v3 and the final model used gradient-boosted trees (Friedman, 2001). They are much stronger, so their scores tend to be higher and shouldn’t be compared to v1’s. In the swap test, two days that have similar totals are chosen and we combine one day’s amount vector with the other day’s timing vector. This allows us to test which source day the reconstructed timing is based from.
+
+The 2023 results for v1 explain that the amount vector can predict activity totals with an R² of 0.85 compared to 0.71 for an untrained network (Table 3). The amount vector contains none to barely any information about timing and has a timing leakage of 0.008. If a diary is rearranged, the amount vector is moved by only 0.02 to 0.03 relative to the typical gap between two random days (= 1.0).
+
+The timing vector gives us additional information about timing beyond the totals, with a gain of 0.24 compared to 0.002 for an untrained network. During the swap test, reconstructed timing uses the times from the day that supplied the timing vector 79\% of the time, but when there is no guidance, this number falls to 67\%. With basic luck, it’s 50\%.
+
+The v3 results in 2025 gave us similar results in terms of separation. With stronger tree-based probes implemented, the amount vector achieves totals R² of 0.92 and only has a timing leakage score of 0.015. The timing vector also provides a timing gain of 0.62. Using both representations, when we replace the amount vector with another day’s vector, the decoder’s reconstruction error rises from 0.57 to 3.43, but when the timing vector is replaced, the error rises to 2.30.
+
+The final model was able to keep this separation on the 2025 data. Using the same tree-based probes, its amount vector predicts activity totals with an R² of 0.91 and has a small timing leakage of 0.008. Its timing vector provides a timing gain of 0.60, a little behind v3’s 0.62. When a day is shifted or has two blocks swapped, the amount vector moves by only 0.016 to 0.026, compared to 0.41 to 0.42 for the timing vector (Figure 3). The decoder also relies more on both vectors compared to v3. When the amount vector is replaced with another day’s, it raises the reconstruction error from 0.33 to 3.94, and replacing the timing vector raises it to 3.19.
+
+Despite the success of the vectors being separated, it did not provide us with more information about the timing. The joint representation (a combination of timing and amount) achieved a timing gain of 0.23 which comes slightly short to the timing vectors (0.24). When creating the criteria, it was mentioned that there has to be an improvement over the joint model, but unfortunately, that wasn’t met. Even though we couldn’t gain more information about the timing, the split still provides the benefit of organizing information into both timings and amounts, and when a day is rearranged, the amount representation still remains the same (Figure 4).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig3_pair_test_2025.png}
+\par\smallskip
+{\small \textit{Figure 3: Movement of each vector when a 2025 test day is moved or has two blocks swapped. It’s relative to the typical distance between two random days. The amount vector stays the same mostly while the timing vector moves.}}
+\end{figure}
+
+\subsection*{Experiment 2: Ablations and sensitivity to loss weights}
+
+The ablation results gave us more clarity on the difference between the contributions of the amount prediction and the invariance term. The amount head provides the biggest improvement and explains why this happens. Adding it raises the vector’s total R² from 0.33 to 0.83 and reduces the movement under rearrangement from 0.3 to 0.05. Adding the invariance term also halves that movement again, but the reconstruction cost slightly increases. The cross-entropy goes from 0.444 to 0.454, about 2\% higher.
+
+The invariance weight was chosen using a specific rule before we tested: choose the strongest weight whose reconstruction error stays within 5\% of the no-invariance model. When the 2022 training split and three seeds per setting were used, a weight of 1 increased the validation reconstruction error by 11\%, but weights of 0.3 and 0.1 increased it by 3.7\% and 3.9\%. After testing, the average amount-vector movements came out to 0.014, 0.024, and 0.033.
+
+During v3 development, three changes were tested using the 2022 validation data: realistic local rearrangements instead of whole-day shifts and far swaps, direct supervision of the timing vector with hand-built timing features, and a stronger KL penalty on the timing vector. We rejected all three because their gains in group reliability were small relative to their cost in reconstruction or timing information.
+
+\subsection*{Experiment 3: Reconstructing days}
+
+The original slot-by-slot decoding method does a fairly accurate job with labeling activities, but there is some detail that was lost in the schedule. In 2023, v1 labels 84\% of slots correctly and achieves a macro-F1 of 0.67. But, there were only seven activity changes for reconstructed days, which is much lower than the fifteen from the observed diaries. This meant shorter activities, such as meals and naps disappeared.
+
+Budgeted decoding resolved this issue without needing any retraining. In 2025, v3 produced an average of 12.8 activity changes, which comes much closer to the 15.1 from the diaries. V3 brings the average error in activity minutes from 25.6 to 10.3.
+
+Within the v2 model, the totals are included in the decoder, which led to the best reconstruction measures in the 2024 comparison. The cross-entropy, 0.409, reached the lowest among v1-v3 and produced 15 activity changes compared to 14.8 in the observed days. Its duration error was at the lowest too: 9.8 minutes. However, its timing representation didn’t provide enough to the probes by scoring 0.55 compared to v1’s 0.64. That’s why we ended up keeping v1’s architecture and included the budgeted decoding.
+
+The final model follows v1’s architecture, plus the budgeted decoding, but has a much larger network and contains three years of training data. With this additional data we provide to it, the rebuilding got much better. In 2025, averaged across six seeds, the reconstruction cross-entropy drops from 0.567 to 0.327 (Figure 5). Additionally, the budgeted macro-F1 rises from 0.59 to 0.76. The final model also labels about 88\% of the slots correctly, compared with 79\% for v3. Moreover, a concern we saw with v1 and v3 and the most affected by oversmoothing, meals, are now placed within 15 minutes of their true time and have an F1 of 0.80 against 0.48 for v3. The average error in activity minutes reduces from 10.3 to 7.6 and the rebuilt days have an average of 13.7. To put this in perspective, the real days were around 15.1, so the model did a fairly good job. Furthermore, the slot-by-slot decoding gets better as the activity changes per day improve from 5.8 to 9.7. These evaluations showed us that the oversmoothing mainly came from a smaller model and not feeding it enough data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig2_reconstructions_2025.png}
+\par\smallskip
+{\small \textit{Figure 5: Four test days chosen at random (two work days, two non-work days), rebuilt by v3 with slot-by-slot and budgeted decoding and by the final model with budgeted decoding. Slot-by-slot decoding doesn’t include shorter activities often, but the final model keeps most of them in the correct spot.}}
+\end{figure}
+
+\subsection*{Experiment 4: Do the timing vectors form stable groups?}
+
+K-means gives us the ability to divide the diaries into groups. We ended up using K = 6 (6 groups). To measure reliability, we compare how different models that are trained with unique random seeds assign days into groups using the adjusted Rand Index (ARI; Hubert and Arabie, 1985). An ARI of 1 means the groupings are fully identical, while 0 means there is no agreement.
+
+We also test whether the groups are able to separate days that have similar activity totals, but have different timings. For these days, we inspect the comparison between the sleep-midpoint difference between pairs assigned to different groups to the difference between pairs assigned to the same group. The larger the ratio, the better the group separates days by sleep timing.
+
+The learned groups have different profiles. These include daytime sleepers, late starts and normal work days. The groups differ mainly in how the day is organized. Group memberships shows only shows a small share of the variation in activity totals on 2025, although average work time is different between groups. These profiles are easily interpretable, but the main issue comes in how the days are assigned across training runs.
+
+Single v1 models achieve an ARI of only 0.26 which is much lower than 0.76 for the hand-built timing features (Table 4). In 2025, the v3 ensembles achieve an ARI of 0.36, but are much worse than hand-built features at 0.82.
+
+But, the ensemble groups separate similar days by sleep timing much better than the hand-built groups. When days are placed in separate groups, the ratio of the sleep midpoint is twice as large compared to the days kept together. The ratio for the hand-built features is only 1.28, showing how the trained model captures timing differences.
+
+The final model keeps the ensemble reliability of v3, but some of the rhythm advantage is lost. In 2025, its two ensembles agree at an ARI of 0.415, higher than v3’s 0.360 (Figures 6 and 7), but its single models agree at a lower rate (0.14 compared to 0.18). Its groups also follow sleep timing less directly. The sleep-midpoint ratio falls to 1.47 and 1.36 compared to 2.00 and 1.95 for v3’s two ensembles, and ensemble B is now close to the hand-built features’ 1.28. The timing-split AUC also fell under its line (0.575). The trade-off we saw on validation is more apparent on the new data.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Representation} & \textbf{ARI} & \textbf{Evaluation data} \\
+\midrule
+v1 timing vector, single models & 0.257 ± 0.004 & 2023 \\
+Joint vector, single models & 0.279 ± 0.020 & 2023 \\
+v2 timing vector, single models & 0.225 & 2024 \\
+v3 ensembles of three models (A vs. B) & 0.360 & 2025 \\
+Final model, single models & 0.124 & 2022 validation \\
+Final model, ensembles of three models (A vs. B) & 0.364 & 2022 validation \\
+Final model, ensembles of three models (A vs. B) & 0.415 & 2025 \\
+Hand-built timing features & 0.761 ± 0.067 & 2023 \\
+Hand-built timing features & 0.818 & 2025 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small \textit{Table 4. Group reliability measured by adjusted Rand index (ARI)}}
+\end{table}
+
+\subsection*{Experiment 5: Exploring why the groups are unstable}
+
+Most of these follow-up analyses use only the 2022 validation data because the test years had already been evaluated. The final model’s early-to-late agreement was measured in 2025. These are therefore treated as exploratory. These models use the same size as v3, unless stated otherwise. Changing the number of clusters from two to ten did not provide better grouping; the ARI stayed around 0.3 to 0.4. A Gaussian mixture prior was also tested on the timing vector which allowed the model to learn groups during training. However, the agreement across seeds was between 0.16 to 0.19. On simulated data that didn’t have any groups, agreement rose to 0.31. This comparison shows that moderate agreement alone doesn’t establish that they are distinct groups.
+
+The results showed us that daily timing varies gradually rather than falling into separate categories. To test this, we scored each day along the main direction of variation in the timing vectors which allowed us to align that direction across nine v3-size models with an orthogonal Procrustes rotation (Schönemann, 1966). Scores from independent models seemed to agree better, with a Spearman correlation of 0.90 and 78\% of days placed in the same third of the score distribution. These directions showed us that schedules had to do more with how early or late they were and weren’t associated with activity totals.
+
+The final, larger model doesn’t do as well with recovering this direction. Its two ensembles have a correlation of 0.80 and place 66\% of days within the same third (Figures 8 and 9). Cohen’s κ (Cohen, 1960) is 0.49, which is lower than 0.67 for the v3-size models. On 2022 validation, the scores still remain unrelated to activity totals. (|ρ| <= 0.20). These results support describing timing through a continuous scale for the larger model compared to using specific groupings. However, its main timing direction is less associated with the sleep midpoint (ρ = 0.37) which is reported in Experiment 4.
+
+Placing days into different groups by using activity amounts produced more stable types: work, leisure, home and chores, religious or volunteer activities, and school days. A bootstrap ARI of 0.93 is achieved by these groups. The timing vectors from the v3-size models also keep schedule patterns. The probes were able to identify night-work days with an AUC of 0.98 and days containing naps with an AUC of 0.95.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/fig6_rhythm_axis_agreement_2025.png}
+\par\smallskip
+{\small \textit{Figure 8: Early-to-late score for each test day from two ensembles independent of each other coming from the final model (Spearman ρ = 0.80). The models mostly agree on the order of days despite their hard groups agreeing slightly.}}
+\end{figure}
+
+\subsection*{Summary of findings}
+
+The separation between activity amounts and timings is something that stayed consistent across three held-out years and performance barely changed. Giving the predicted share of time to shorter activities improved reconstructed schedules. But, the timing vector didn’t capture more timing information compared to a single joint vector. Across different model sizes, groups were less consistent than those based on hand-built features. After doing further analysis, schedules vary between different days, such as from earlier to later days, and don’t really form clearly separated types. The timing vector captures these small differences consistently and not as well for assigning days to groups. The larger model’s groups don’t reflect sleep timing as much as v3’s groups. But at the end, a larger network that was trained on more data, did much better at reconstruction and preserved separation. In 2025, the final model confirmed what we saw during validation with the results of reconstruction and separation. However, its groups followed sleep timing less directly than on validation.
+
+\section*{6. Discussion}
+
+The results clearly support the main claim. Training on rearranged diaries with matching totals, using the amount prediction head, produced two representations with different roles. The amount vector clearly captures activity totals and changes slightly when the schedule is rearranged, and the timing vector captures when activities occur. This pattern was consistent across three unseen years. However, separating the vectors did not give the model more information about timing. A single joint vector was able to capture just as much. But, the split provided the benefit of having two parts with clearer roles, making the information easier to interpret.
+
+The reconstruction errors follow a consistent trend. In every model we trained, choosing the most likely activity independently left out smaller activities. These activities could receive some probability across multiple slots, but would never be the most likely choice. Giving each activity a slot budget based on its predicted duration helped. This shows that the decoding procedure contributed substantially to the missing activities, rather than the model failing to represent them.
+
+The unstable groups are informative negative results. Changing the number of groups, training for longer, combining models and introducing a prior that contained built-in groups didn’t help the problem. The model with the grouped prior reproduced better on simulated data containing no groups. On the other hand, a continuous scale from earlier to later schedules remained consistent across runs. Together, these findings show that daily timing may change slowly, without setting boundaries between types. Therefore, dividing that variation into groups could place boundaries where the data offer little support for them.
+
+During our analyses, activity totals produced more stable groups. This shows it's easier to identify the activities in a day compared to when they actually happen. Our experiments don’t establish whether a different model could reproduce stable timing groups. Having data for several days per person would also help determine whether individuals have consistent schedules, which is harder to identify from a single diary.
+
+The dataset limits what we can conclude. Each ATUS diary describes one person from a single day (U.S. Bureau of Labor Statistics), so our findings concern days, not a person’s usual routine. Additionally, converting diaries into five-minute slots removes around 2\% of episodes, mainly between short travel and household activities. The 4:00 a.m. boundary also places sleep blocks across the two ends of the diary, so sleep quality itself can’t be assumed from sleep blocks.
+
+The models also make a couple of assumptions. Its posterior uses a diagonal Gaussian distribution and each diary is represented using that distribution. Given the latent vectors, the decoder predicts each slot independently instead of modeling transitions between neighboring slots. This could easily contribute to its difficulty reconstructing detailed schedules.
+
+Our evaluation has a couple of limits. Probe scores depend on the type of probe we are using. For example, nearest-neighbor and tree probes produce different values, so comparing within each probe type is meaningful. Additionally, the hand-built features do well on our timing checks because those checks use similar features. 2025 was a second evaluation so the continuum analyses were developed using the validation data. Lastly, our results are unweighted, so they describe the survey sample well, but cannot be used for generalization across the U.S. population.
+
+\section*{7. Reproducibility and Contributions}
+
+Software: Python 3.13; PyTorch 2.14.1 (Paszke et al., 2019), NumPy 2.5.4, pandas 3.0.6, SciPy 1.18.1 (Virtanen et al., 2020), scikit-learn 1.9.1 (Pedregosa et al., 2011), umap-learn 0.6.0. All code was written for this project on top of these libraries.
+
+Data: Official BLS ATUS activity and respondent files for 2022-2025, downloaded by scripts/download\_atus.py from the BLS year pages, with SHA-256 checksums in data/raw/manifest.csv.
+
+Seeds. Respondent split seed 42. Model seeds 42-47 (ensemble A = 42-44, B = 45-47). K-means with 50 restarts.
+
+Pre-registration: the checks and predictions for each test were written down and checksummed before the test was run (docs/locks/).
+
+Compute: Apple M1 Pro (8-core CPU, 16 GB RAM)
+
+Dakshesh’s contribution: developed and trained v1, v3, and the final model, set up the baselines and tests, helped with follow-through analyses, and drafted the final paper.
+
+Nickaan’s contribution: helped Dakshesh with baselines, assisted on developing the final paper, suggested new tests during experiments, and did follow-through analyses on the final model.
+
+Braeden’s contribution: assisted with the idea, set up the basic software, assisted with prototyping, and worked on slides.
+
+Kevin’s contribution: assisted with the idea, assisted with prototyping, helped revise the final draft, and worked on slides.
+
+\clearpage
+\section*{References}
+
+\noindent\hangindent=1.5em\hangafter=1 Bowman, S. R., Vilnis, L., Vinyals, O., Dai, A. M., Jozefowicz, R., \& Bengio, S. (2016). Generating sentences from a continuous space. In \textit{Proceedings of the 20th SIGNLL Conference on Computational Natural Language Learning (CoNLL)}, 10–21.
+
+\noindent\hangindent=1.5em\hangafter=1 Cho, K., van Merriënboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H., \& Bengio, Y. (2014). Learning phrase representations using RNN encoder–decoder for statistical machine translation. In \textit{Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)}, 1724–1734.
+
+\noindent\hangindent=1.5em\hangafter=1 Cohen, J. (1960). A coefficient of agreement for nominal scales. \textit{Educational and Psychological Measurement}, 20(1), 37–46.
+
+\noindent\hangindent=1.5em\hangafter=1 Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. \textit{Annals of Statistics}, 29(5), 1189–1232.
+
+\noindent\hangindent=1.5em\hangafter=1 Hsu, W.-N., Zhang, Y., \& Glass, J. (2017). Unsupervised learning of disentangled and interpretable representations from sequential data. In \textit{Advances in Neural Information Processing Systems 30}, 1876–1887.
+
+\noindent\hangindent=1.5em\hangafter=1 Hubert, L., \& Arabie, P. (1985). Comparing partitions. \textit{Journal of Classification}, 2(1), 193–218.
+
+\noindent\hangindent=1.5em\hangafter=1 Kingma, D. P., \& Ba, J. (2015). Adam: A method for stochastic optimization. In \textit{International Conference on Learning Representations (ICLR)}.
+
+\noindent\hangindent=1.5em\hangafter=1 Kingma, D. P., \& Welling, M. (2014). Auto-encoding variational Bayes. In \textit{International Conference on Learning Representations (ICLR)}.
+
+\noindent\hangindent=1.5em\hangafter=1 Kuhn, H. W. (1955). The Hungarian method for the assignment problem. \textit{Naval Research Logistics Quarterly}, 2(1–2), 83–97.
+
+\noindent\hangindent=1.5em\hangafter=1 Li, Y., \& Mandt, S. (2018). Disentangled sequential autoencoder. In \textit{Proceedings of the 35th International Conference on Machine Learning (ICML)}, PMLR 80, 5670–5679.
+
+\noindent\hangindent=1.5em\hangafter=1 Lloyd, S. (1982). Least squares quantization in PCM. \textit{IEEE Transactions on Information Theory}, 28(2), 129–137.
+
+\noindent\hangindent=1.5em\hangafter=1 Locatello, F., Bauer, S., Lucic, M., Rätsch, G., Gelly, S., Schölkopf, B., \& Bachem, O. (2019). Challenging common assumptions in the unsupervised learning of disentangled representations. In \textit{Proceedings of the 36th International Conference on Machine Learning (ICML)}, PMLR 97, 4114–4124.
+
+\noindent\hangindent=1.5em\hangafter=1 Locatello, F., Poole, B., Rätsch, G., Schölkopf, B., Bachem, O., \& Tschannen, M. (2020). Weakly-supervised disentanglement without compromises. In \textit{Proceedings of the 37th International Conference on Machine Learning (ICML)}, PMLR 119, 6348–6359.
+
+\noindent\hangindent=1.5em\hangafter=1 Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., et al. (2019). PyTorch: An imperative style, high-performance deep learning library. In \textit{Advances in Neural Information Processing Systems 32}, 8024–8035.
+
+\noindent\hangindent=1.5em\hangafter=1 Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. \textit{Journal of Machine Learning Research}, 12, 2825–2830.
+
+\noindent\hangindent=1.5em\hangafter=1 Schönemann, P. H. (1966). A generalized solution of the orthogonal Procrustes problem. \textit{Psychometrika}, 31(1), 1–10.
+
+\noindent\hangindent=1.5em\hangafter=1 Schuster, M., \& Paliwal, K. K. (1997). Bidirectional recurrent neural networks. \textit{IEEE Transactions on Signal Processing}, 45(11), 2673–2681.
+
+\noindent\hangindent=1.5em\hangafter=1 U.S. Bureau of Labor Statistics. \textit{American Time Use Survey (ATUS)}, 2022–2025 data files. \url{https://www.bls.gov/tus/data.htm}
+
+\noindent\hangindent=1.5em\hangafter=1 Virtanen, P., Gommers, R., Oliphant, T. E., Haberland, M., Reddy, T., Cournapeau, D., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. \textit{Nature Methods}, 17, 261–272.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+\appendix
+
+\section*{Appendix}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{1.55cm}>{\centering\arraybackslash}p{2.05cm}>{\centering\arraybackslash}p{2.05cm}>{\centering\arraybackslash}p{2.05cm}}
+\toprule
+\textbf{Change from the smaller model} & \textbf{Parameters} & \textbf{Val. cross-entropy} & \textbf{Timing information in amount vector} & \textbf{Total information in timing vector} \\
+\midrule
+Smaller model (starting point) & 62K & 0.540 ± 0.007 & 0.014 ± 0.013 & 0.288 ± 0.061 \\
+Embedding 32 & 68K & 0.522 ± 0.007 & 0.003 ± 0.005 & 0.299 ± 0.014 \\
+Decoder 3 × 256 & 183K & 0.527 ± 0.014 & 0.022 ± 0.019 & 0.284 ± 0.030 \\
+Eight clock harmonics & 63K & 0.540 ± 0.008 & 0.012 ± 0.010 & 0.333 ± 0.037 \\
+GRU 128 per direction & 149K & 0.475 ± 0.009 & 0.018 ± 0.016 & 0.285 ± 0.005 \\
+Two GRU layers & 136K & 0.494 ± 0.004 & 0.014 ± 0.010 & 0.263 ± 0.024 \\
+All of the above (GRU 128 × 2) & 581K & 0.421 ± 0.019 & 0.002 ± 0.003 & 0.233 ± 0.019 \\
+GRU 192 × 2 & 1.09M & 0.385 ± 0.000 & 0.003 ± 0.024 & 0.221 ± 0.017 \\
+GRU 256 × 2 & 1.80M & 0.384 ± 0.002 & 0.006 ± 0.010 & 0.204 ± 0.018 \\
+GRU 128 × 2, trained for 80 epochs & 581K & 0.372 ± 0.014 & 0.006 ± 0.010 & 0.222 ± 0.019 \\
+GRU 192 × 2 with a GRU decoder & 1.08M & 0.395 ± 0.005 & −0.006 ± 0.015 & 0.298 ± 0.005 \\
+Timing vector 32 (smaller model) & 68K & 0.527 ± 0.005 & 0.012 ± 0.010 & 0.371 ± 0.015 \\
+Amount vector 12 (smaller model) & 63K & 0.560 ± 0.020 & 0.039 ± 0.025 & 0.281 ± 0.019 \\
+Both larger vectors (smaller model) & 70K & 0.526 ± 0.003 & 0.071 ± 0.048 & 0.331 ± 0.030 \\
+Timing vector 32 (GRU 128 × 2) & 594K & 0.383 ± 0.014 & 0.031 ± 0.012 & 0.356 ± 0.011 \\
+\textbf{GRU 192 × 2, trained on 2022 to 2024 (final)} & \textbf{1.09M} & \textbf{0.314 ± 0.001} & \textbf{−0.004 ± 0.008} & \textbf{0.233 ± 0.037} \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small \textit{Table 1. Probe R² values measured on the 2022 validation split represent the information scores. Lower scores mean there is less unwanted information in each representation. Acceptance limits of 0.05 for timing information in the amount vector and 0.38 for activity-total information in the timing vector were set in advance. Values are mean ± SD over three seeds.}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/fig7_model_selection.png}
+\par\smallskip
+{\small \textit{Figure 2: This is how the validation reconstruction error varies against model size (2022 validation, three seeds each). Having a larger network helps up to one million parameters and then levels off; A GRU decoder and longer training don’t help as much compared to training the same network on more data.}}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{1.5cm}}
+\toprule
+\textbf{Check} & \textbf{Pass criterion} & \textbf{v3: 2022 validation} & \textbf{v3: 2025} & \textbf{Final: 2022 validation} & \textbf{Final: 2025} \\
+\midrule
+S1. Totals predicted from amount vector (R²) & ≥ 0.85 & 0.916 & 0.923 & 0.906 & 0.911 ± 0.007 \\
+S2. Timing leakage into amount vector & ≤ 0.05 & 0.014 & 0.015 & 0.004 & 0.008 ± 0.007 \\
+S3. Timing more than just totals from timing vector & ≥ 0.50 & 0.627 & 0.618 & 0.599 & 0.598 ± 0.021 \\
+S4. Totals in timing vector & ≤ ½ of clock-feature score & 0.285 & 0.279 & 0.243 & 0.235 ± 0.038 \\
+S5a. Error with another day’s amount vector & ≥ 2 × original error & 3.48 (original: 0.55) & 3.43 (original: 0.57) & 4.01 (original: 0.31) & 3.94 ± 0.25 (original: 0.33 ± 0.003) \\
+S5b. Error with another day’s timing vector & ≥ 2 × original error & 2.18 & 2.30 & 3.06 & 3.19 ± 0.13 \\
+S6a. Amount-vector movement under shift & ≤ ¼ of timing-vector movement & 0.019 & 0.019 & 0.015 & 0.016 ± 0.002 \\
+S6b. Amount-vector movement under swap & ≤ ¼ of timing-vector movement & 0.029 & 0.029 & 0.025 & 0.026 ± 0.001 \\
+P1. Agreement between ensembles (ARI) & ≥ 0.30 & 0.384 & 0.360 & 0.364 & 0.415 \\
+P2. Ensembles beat single models & ≥ 1.5 × single-model ARI & 0.384 & 0.360 & 0.364 & 0.415 \\
+P3a. Sleep-midpoint ratio, ensemble A & ≥ 1.5 & 1.93 & 2.00 & 1.56 & \textbf{1.47} \\
+P3b. Sleep-midpoint ratio, ensemble B & ≥ 1.5 & 2.19 & 1.95 & \textbf{1.47} & \textbf{1.36} \\
+P4. Group splits follow timing (AUC) & ≥ 0.58 & 0.611 & 0.589 & 0.591 & \textbf{0.575} \\
+P5. Reliability matches hand-built features & ≥ 0.82 & \textbf{0.384} & \textbf{0.360} & \textbf{0.364} & \textbf{0.415} \\
+R1. Activity changes per reconstructed day & Within 20\% of observed count & 12.6 & 12.8 & 13.5 & 13.7 ± 0.2 \\
+R2. Budgeted duration error (minutes) & ≤ 0.6 × slot-by-slot  error & 9.9 & 10.3 & 7.3 & 7.6 ± 0.2 \\
+\textbf{Checks met} & — & \textbf{15 of 16} & \textbf{15 of 16} & \textbf{14 of 16} & \textbf{12 of 16} \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small \textit{Table 2. Bold scores miss the criteria they were supposed to meet. Each version has 6 models. Ensemble A uses seeds 42-44 and ensemble B uses seeds 45-47. These are the 16 prespecified checks. S checks test the separation, P checks test the groups and R tests reconstruction. Final model 2025 values are mean ± SD over six seeds.}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}}
+\toprule
+\textbf{Measure} & \textbf{Ours} & \textbf{No invariance} & \textbf{No guidance} & \textbf{Joint vector} & \textbf{Untrained} \\
+\midrule
+Amount-vector movement under shift & 0.019 ± 0.000 & 0.043 ± 0.002 & 0.293 ± 0.028 & — & 0.012 \\
+Amount-vector movement under swap & 0.028 ± 0.002 & 0.060 ± 0.003 & 0.316 ± 0.046 & — & 0.009 \\
+Totals predicted from amount vector (R²) & 0.849 ± 0.001 & 0.829 ± 0.011 & 0.328 ± 0.066 & — & 0.714 \\
+Timing leakage into amount vector & 0.008 ± 0.001 & 0.014 ± 0.003 & 0.106 ± 0.011 & — & 0.003 \\
+Timing beyond totals in timing vector & 0.237 ± 0.014 & 0.242 ± 0.006 & 0.205 ± 0.009 & 0.229 ± 0.012 & 0.002 \\
+Swap test: reconstructed timing follows timing vector & 0.789 ± 0.008 & 0.793 ± 0.002 & 0.672 ± 0.012 & — & 0.499 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small \textit{Table 3. Separation in 2023 (v1; mean ± SD across three seeds). Lower movement and timing leakage, the better. The untrained network’s low movement must be interpreted along the weaker totals predictions it makes. Dashes mean these values aren’t reported.}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_embeddings_2025.png}
+\par\smallskip
+{\small \textit{Figure 4: The first two principal components of each vector for 6,146 2025 test days. The amount vector separates days by hours of work, while the timing vector shows a gradient with sleep timing.}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig5_ensemble_groups_2025.png}
+\par\smallskip
+{\small \textit{Figure 6: On 2025 test days, the six groups that the two independent ensembles using the final model found. Group numbers in Ensemble B are matched to A for display purposes.}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/fig5b_group_overlap_2025.png}
+\par\smallskip
+{\small \textit{Figure 7: Where each ensemble-A group’s test days end up in ensemble B. Between 61\% and 77\% of each group’s days stay together (ARI 0.42). If there was a perfect match, the diagonal would have 100\%s.}}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig6b_rhythm_bands_2025.png}
+\par\smallskip
+{\small \textit{Figure 9: The average test days in the earliest, middle, and latest third by the early-to-late score.}}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% The NeurIPS checklist (checklist.tex) is required for real NeurIPS submissions.
+% Uncomment the next two lines if the course requires it.
+% \newpage
+% \input{checklist.tex}
+
+\end{document}
