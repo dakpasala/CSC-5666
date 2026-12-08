@@ -548,7 +548,7 @@ File: figures/fig2_reconstructions_2025.png Graphic file (type bmp)
 File: figures/fig6_rhythm_axis_agreement_2025.png Graphic file (type bmp)
 <figures/fig6_rhythm_axis_agreement_2025.png>
  [10]
-Underfull \vbox (badness 1122) has occurred while \output is active []
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [11]
 Underfull \hbox (badness 5908) in paragraph at lines 309--310
@@ -606,4 +606,4 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 Package rerunfilecheck Info: File `neurips_2026.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  )
-Output written on neurips_2026.xdv (18 pages, 78880 bytes).
+Output written on neurips_2026.xdv (18 pages, 79036 bytes).
