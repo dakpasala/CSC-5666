@@ -187,7 +187,7 @@ Using rearrangement tests, prediction probes, and vector probing, we test how we
 
 Probes are simple predictions trained after the model becomes frozen. These probes take a day’s vector as input and output a prediction that comes directly from the diary, such as minutes of sleep or when work starts. Each probe is trained on 2022 training days scored with R² on held-out days. A higher score means there is more information that can be read from the vector. To see if there is more timing beyond the totals, we train one probe on the activity totals alone and another using the totals plus the vector. The difference between the two is the R² in the timing gain. v1 used nearest-neighbor probes (k = 25), but v3 and the final model used gradient-boosted trees (Friedman, 2001). They are much stronger, so their scores tend to be higher and shouldn’t be compared to v1’s. In the swap test, two days that have similar totals are chosen and we combine one day’s amount vector with the other day’s timing vector. This allows us to test which source day the reconstructed timing is based from.
 
-The 2023 results for v1 explain that the amount vector can predict activity totals with an R² of 0.85 compared to 0.71 for an untrained network (Appendix, Table A3). The amount vector contains none to barely any information about timing and has a timing leakage of 0.008. If a diary is rearranged, the amount vector is moved by only 0.02 to 0.03 relative to the typical gap between two random days (= 1.0).
+The 2023 results for v1 explain that the amount vector can predict activity totals with an R² of 0.85 compared to 0.71 for an untrained network (Appendix, Table A4). The amount vector contains none to barely any information about timing and has a timing leakage of 0.008. If a diary is rearranged, the amount vector is moved by only 0.02 to 0.03 relative to the typical gap between two random days (= 1.0).
 
 The timing vector gives us additional information about timing beyond the totals, with a gain of 0.24 compared to 0.002 for an untrained network. During the swap test, reconstructed timing uses the times from the day that supplied the timing vector 79\% of the time, but when there is no guidance, this number falls to 67\%. With basic luck, it’s 50\%.
 
@@ -438,6 +438,32 @@ R2. Budgeted duration error (minutes) & ≤ 0.6 × slot-by-slot  error & 9.9 & 1
 
 \begin{table}[H]
 \centering
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Check} & \textbf{Pass criterion} & \textbf{Reasoning} \\
+\midrule
+S1 & ≥ 0.85 & Around the level v1 reached on 2023 (0.849), so the expectation is for the final model’s amount vector to hold totals better than the first version. \\
+S2 & ≤ 0.05 & A gain of 0.05 or less means the amount vector barely adds information about timing beyond the totals. \\
+S3 & ≥ 0.50 & The timing vector must provide at least half of the timing variation that the totals can’t provide us. V1 was around 0.60 with the same probes. \\
+S4 & ≤ ½ of clock-feature score & Some total information in the timing vector is hard to remove. The bar is half of what the real clock times provide. \\
+S5 & ≥ 2 × original error & If another day’s vector at least doubles the reconstruction error, this is a clear sign the decoder depends on that vector. \\
+S6 & ≤ ¼ of timing-vector movement & When the day is rearranged, the amount vector shouldn’t move nearly as much as the timing vector. Less than a quarter is enough to pass. \\
+P1 & ≥ 0.30 & Since a day is a continuum, we wanted to see moderate agreement. If it’s ahead of the threshold, it’s moderately agreeing. \\
+P2 & ≥ 1.5 × single-model ARI & Ensembling should provide a clear improvement, not a small one. \\
+P3 & ≥ 1.5 & Split pairs should differ in sleep timing by at least 50\% more than kept pairs. If it’s 1.0, there is no difference. \\
+P4 & ≥ 0.58 & Again, since a day is a continuum, we wanted to see if its above a coin flip (0.5). Earlier versions were also around 0.58 to 0.60. \\
+P5 & ≥ 0.82 & Are learned groups as reliable as simple features? \\
+R1 & Within 20\% of observed count & Rebuilt days should have a realistic amount of activity switches. Within 20\% was a reasonable amount to pick. \\
+R2 & ≤ 0.6 × slot-by-slot error & Since we are using budgeted decoding, the duration error should go down by a good amount. Using v3’s results, at least 40\% was decided upon. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+{\small \textit{Table A3. This is how we define the specific pass criterion. Some of the pass lines were set before we did any final evaluations. They were mostly judgement-based bars to see if there was a clear effect. There was no specific analysis we did to get these specific numbers.}}
+\end{table}
+
+\begin{table}[H]
+\centering
 \small
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}>{\centering\arraybackslash}p{1.75cm}}
 \toprule
@@ -452,7 +478,7 @@ Swap test: reconstructed timing follows timing vector & 0.789 ± 0.008 & 0.793 �
 \bottomrule
 \end{tabularx}
 \par\smallskip
-{\small \textit{Table A3. Separation in 2023 (v1; mean ± SD across three seeds). Lower movement and timing leakage, the better. The untrained network’s low movement must be interpreted along the weaker totals predictions it makes. Dashes mean these values aren’t reported.}}
+{\small \textit{Table A4. Separation in 2023 (v1; mean ± SD across three seeds). Lower movement and timing leakage, the better. The untrained network’s low movement must be interpreted along the weaker totals predictions it makes. Dashes mean these values aren’t reported.}}
 \end{table}
 
 \begin{figure}[H]
