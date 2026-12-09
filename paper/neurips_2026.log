@@ -516,57 +516,50 @@ File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
 File: figures/fig0_equal_totals.png Graphic file (type bmp)
 <figures/fig0_equal_totals.png>
-
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
  [1
 
 
-]
-[2]
+] [2]
 File: figures/fig1_architecture.png Graphic file (type bmp)
 <figures/fig1_architecture.png>
- [3]
-Underfull \vbox (badness 1122) has occurred while \output is active []
-
- [4]
-Underfull \vbox (badness 10000) has occurred while \output is active []
+ [3] [4]
+Underfull \vbox (badness 4108) has occurred while \output is active []
 
  [5]
-[6]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+ [6]
 File: figures/fig3_pair_test_2025.png Graphic file (type bmp)
 <figures/fig3_pair_test_2025.png>
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [7]
+[7]
 File: figures/fig2_reconstructions_2025.png Graphic file (type bmp)
 <figures/fig2_reconstructions_2025.png>
 
-Underfull \vbox (badness 1226) has occurred while \output is active []
+Underfull \vbox (badness 2894) has occurred while \output is active []
 
  [8]
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
- [9]
 File: figures/fig6_rhythm_axis_agreement_2025.png Graphic file (type bmp)
 <figures/fig6_rhythm_axis_agreement_2025.png>
 
-[10]
-Underfull \hbox (badness 5908) in paragraph at lines 307--308
+[9]
+Underfull \vbox (badness 1337) has occurred while \output is active []
+
+ [10]
+Underfull \hbox (badness 5908) in paragraph at lines 298--299
 []\T1/ptm/m/n/10 Data: Of-fi-cial BLS ATUS ac-tiv-ity and re-spon-dent files fo
 r 2022-2025, down-loaded
  []
 
 
-Underfull \hbox (badness 6125) in paragraph at lines 307--308
+Underfull \hbox (badness 6125) in paragraph at lines 298--299
 \T1/ptm/m/n/10 by scripts/download_atus.py from the BLS year pages, with SHA-25
 6 check-sums in
  []
 
-[11] [12]
+[11]
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 3
-60.
+51.
  (t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
@@ -574,7 +567,7 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmtt' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
- [13
+ [12
 
 ]
 File: figures/fig7_model_selection.png Graphic file (type bmp)
@@ -582,18 +575,18 @@ File: figures/fig7_model_selection.png Graphic file (type bmp)
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [14
+ [13
 
 ]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [15]
+ [14]
 File: figures/fig4_embeddings_2025.png Graphic file (type bmp)
 <figures/fig4_embeddings_2025.png>
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [16]
+ [15]
 File: figures/fig5_ensemble_groups_2025.png Graphic file (type bmp)
 <figures/fig5_ensemble_groups_2025.png>
 File: figures/fig5b_group_overlap_2025.png Graphic file (type bmp)
@@ -601,12 +594,12 @@ File: figures/fig5b_group_overlap_2025.png Graphic file (type bmp)
 
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
- [17]
+ [16]
 File: figures/fig6b_rhythm_bands_2025.png Graphic file (type bmp)
 <figures/fig6b_rhythm_bands_2025.png>
 
-[18] (neurips_2026.aux)
+[17] (neurips_2026.aux)
 Package rerunfilecheck Info: File `neurips_2026.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  )
-Output written on neurips_2026.xdv (18 pages, 81408 bytes).
+Output written on neurips_2026.xdv (17 pages, 78328 bytes).
