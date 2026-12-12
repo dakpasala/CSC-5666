@@ -536,14 +536,14 @@ File: figures/fig3_pair_test_2025.png Graphic file (type bmp)
  [7]
 File: figures/fig2_reconstructions_2025.png Graphic file (type bmp)
 <figures/fig2_reconstructions_2025.png>
- [8]
-Underfull \vbox (badness 3209) has occurred while \output is active []
 
- [9]
+Underfull \vbox (badness 3179) has occurred while \output is active []
+
+ [8]
+[9]
 File: figures/fig6_rhythm_axis_agreement_2025.png Graphic file (type bmp)
 <figures/fig6_rhythm_axis_agreement_2025.png>
-
-[10]
+ [10]
 Underfull \hbox (badness 5908) in paragraph at lines 303--304
 []\T1/ptm/m/n/10 Data: Of-fi-cial BLS ATUS ac-tiv-ity and re-spon-dent files fo
 r 2022-2025, down-loaded
@@ -604,4 +604,4 @@ File: figures/fig6b_rhythm_bands_2025.png Graphic file (type bmp)
 Package rerunfilecheck Info: File `neurips_2026.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  )
-Output written on neurips_2026.xdv (18 pages, 81412 bytes).
+Output written on neurips_2026.xdv (18 pages, 81740 bytes).
