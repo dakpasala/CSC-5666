@@ -21,7 +21,7 @@ outputs/*
 
 .DS_Store
 
-# Local files, not part of the repo
+# paper - neurips compiled locally
 notes/
 paper/
 
