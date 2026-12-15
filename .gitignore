@@ -11,6 +11,7 @@ __pycache__/
 # Data: raw respondent records and generated tables are never committed
 data/raw/*
 !data/raw/README.md
+!data/raw/manifest.csv
 data/processed/
 
 # Run outputs: keep directory, ignore generated artifacts
@@ -24,6 +25,8 @@ outputs/*
 # paper - neurips compiled locally
 notes/
 paper/
+
+docs/
 
 AGENTS.md
 CLAUDE.md

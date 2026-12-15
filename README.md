@@ -23,11 +23,9 @@ If you just want the main pieces, start here:
 | `src/data/` | Turning raw ATUS files into 288 five-minute slots per day, plus the rearranged pairs |
 | `scripts/evaluate_v3_final.py` | The 16 checks we used to test the model |
 | `scripts/make_visuals.py` | Makes the figures in `visuals/` |
-| `docs/v3_mbig2_test_results.md` | Results for the final model on 2025 |
-| `docs/preregistration_v3_final.md` | What we predicted before running the final test |
-| `docs/handoff.md` | A summary of the earlier versions (v1 to v3) and how to reproduce them |
+| `locks/` | Checksums of our test plans, saved before each test was run |
 
-We went through a few versions along the way. Their results are in `docs/` too: `checkpoint5_results.md` (v1 on 2023), `v2_test_results.md` (v2 on 2024), and `v3_test_results.md` (v3 on 2025).
+We went through a few versions along the way (v1, v2, v3, and the final model). The paper walks through all of them and their results.
 
 ## Running it
 
@@ -58,6 +56,6 @@ configs/   settings for the data and each model version
 src/       data preparation, the model, baselines, and evaluation code
 scripts/   command-line entry points for everything above
 tests/     checks on the data pipeline and the model
-docs/      results, data reports, and the pre-registered test plans
+locks/     checksums of the pre-registered test plans
 visuals/   the figures from the paper
 ```
