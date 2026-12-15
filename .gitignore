@@ -20,3 +20,11 @@ outputs/*
 *.ckpt
 
 .DS_Store
+
+# Local files, not part of the repo
+notes/
+paper/
+
+AGENTS.md
+CLAUDE.md
+checkin.md

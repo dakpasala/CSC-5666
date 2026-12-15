@@ -1,15 +1,37 @@
-# Daily Schedule Representations (CSC 5666)
+# Separating Schedules (CSC 5666)
 
-Research prototype that learns separate representations of **activity amounts** and **temporal organization**
-in American Time Use Survey (ATUS) diaries. See `AGENTS.md` for the research plan and `docs/status.md`
-for progress. Checkpoints 1-5 are complete: data preparation, engineered-feature baselines, an end-to-end VAE, separation
-guidance with ablations, and a pre-registered final evaluation on 2023 (`docs/checkpoint5_results.md`).
-A post-test redesign (model v2) was developed on 2022 and tested once on 2024 (`docs/v2_test_results.md`), and v3
-(v1 + self-budgeted decoding + ensembles) was tested once on 2025 (`docs/v3_test_results.md`). Later development work
-(group counts, mixture prior, continuum axes, day type, survey weights) is summarized in **`docs/handoff.md`**, the
-best starting point for anyone continuing the project.
+This was our final project for CSC 5666, and it's finished now.
 
-## Setup
+The idea came from a simple question. If two people both sleep eight hours and work eight hours, are their days the same? Not really. One might work 9 to 5 and sleep at night, while the other works an evening shift and sleeps into the afternoon. Their activity totals match, but their schedules don't.
+
+We built a variational autoencoder that splits each day into two parts: an amount vector (how much time went to each activity) and a timing vector (when those activities happened). To push the model toward that split, we trained it on pairs of days with the same activity totals but different arrangements. We used American Time Use Survey (ATUS) diaries from 2022 to 2025.
+
+What we found, briefly: the separation held up on years the model never saw, and a larger model trained on more data rebuilt days much better. The timing vectors didn't form stable groups of days, though. A continuous early-to-late score worked much better, which suggests daily timing changes gradually instead of falling into clear types.
+
+**The final paper will be added here after it's graded.**
+
+Team: Braeden Alonge, Kevin Beltran, Nickaan Jahadi, Dakshesh Pasala.
+
+## Where to look
+
+If you just want the main pieces, start here:
+
+| File | What it is |
+| --- | --- |
+| `src/models/vae.py` | The model itself: the encoder, the two vectors, and the decoder |
+| `src/models/losses.py` | The training loss, including the pair rule and the amount head |
+| `src/data/` | Turning raw ATUS files into 288 five-minute slots per day, plus the rearranged pairs |
+| `scripts/evaluate_v3_final.py` | The 16 checks we used to test the model |
+| `scripts/make_visuals.py` | Makes the figures in `visuals/` |
+| `docs/v3_mbig2_test_results.md` | Results for the final model on 2025 |
+| `docs/preregistration_v3_final.md` | What we predicted before running the final test |
+| `docs/handoff.md` | A summary of the earlier versions (v1 to v3) and how to reproduce them |
+
+We went through a few versions along the way. Their results are in `docs/` too: `checkpoint5_results.md` (v1 on 2023), `v2_test_results.md` (v2 on 2024), and `v3_test_results.md` (v3 on 2025).
+
+## Running it
+
+You'll need Python 3.13:
 
 ```bash
 python3.13 -m venv .venv
@@ -17,78 +39,25 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Implemented commands
+Then download and prepare the data, and train:
 
 ```bash
-# 1. Download official ATUS files (2022 train/val, 2023 held-out test) into data/raw/<year>/
-python scripts/download_atus.py --years 2022 2023
-#    If BLS blocks the request, place files in data/raw/<year>/ by hand, then:
-python scripts/download_atus.py --years 2022 --register
-
-# 2. Build episode tables, validate diaries, bin to 5-minute sequences, split, and report
+python scripts/download_atus.py --years 2022 2023 2024 2025
 python scripts/prepare_data.py --year 2022
-python scripts/prepare_data.py --year 2023      # integrity check only
-
-# 3. Example timelines and time-of-day profile (written to outputs/checkpoint1/<year>/)
-python scripts/plot_examples.py --year 2022
-
-# 4. Checkpoint 2 baselines on 2022 train/val (new run dir in outputs/checkpoint2/<timestamp>/)
-python scripts/run_baselines.py
-#    -> docs/baselines_report.md (aggregate summary); interpretation in docs/checkpoint2_notes.md
-
-# 5. Checkpoint 3 VAE (new run dir in outputs/checkpoint3/<name>-<timestamp>/)
-python scripts/train_vae.py --config configs/vae_smoke.yaml        # seconds; pipeline check only
-python scripts/train_vae.py --config configs/vae_checkpoint3.yaml  # ~6 min on CPU
-python scripts/evaluate_vae.py --run outputs/checkpoint3/<run-dir> # re-evaluate from checkpoint alone
-
-# 6. Checkpoint 4 variants (7 runs in parallel, ~35 min on 8 CPU cores) and comparison report
-./scripts/run_checkpoint4.sh
-python scripts/compare_checkpoint4.py     # -> docs/checkpoint4_report.md, outputs/checkpoint4/comparison.csv
-
-# 7. Checkpoint 5: full-data robustness, lambda sweep, final models, final evaluation
-./scripts/run_robustness.sh && ./scripts/run_lambda_sweep.sh && python scripts/compare_robustness.py
-./scripts/run_final.sh                                   # 12 runs x 80 epochs (~2 h on 8 CPU cores)
-python scripts/evaluate_final.py --target val            # 2022 validation reference
-python scripts/evaluate_final.py --target test --confirm-preregistered   # 2023, only after approval
-
-# 8. Model v2 (post-test redesign): sweep, final runs, evaluation (2024 test only after approval)
-./scripts/run_v2_sweep.sh && python scripts/compare_v2_sweep.py
-./scripts/run_v2_final.sh                                # 3 seeds x 80 epochs
-python scripts/evaluate_v2.py --target val && python scripts/score_v2_criteria.py --target val
-python scripts/evaluate_v2.py --target test --confirm-preregistered && python scripts/score_v2_criteria.py --target test
-
-# 9. v3 / v4 / continuum / sensitivity analyses (2022 development; full list in docs/handoff.md)
-./scripts/run_v3.sh && python scripts/evaluate_v3.py && python scripts/evaluate_ensembles.py
-python scripts/k_sweep_ensembles.py
-python scripts/make_null_data.py && ./scripts/run_v4.sh && python scripts/evaluate_v4.py
-python scripts/continuum_axes.py && python scripts/weekday_weekend.py && python scripts/weighted_sensitivity.py
-
-# Tests (synthetic fixtures + checks on prepared 2022 data when present)
-python -m pytest
+python scripts/train_vae.py --config configs/vae_v3.yaml
 ```
 
-## Outputs of `prepare_data.py` (`data/processed/<year>/`, git-ignored)
+The raw survey files aren't in the repo, so the download step comes first. If the BLS site blocks the download, you can put the files in `data/raw/<year>/` yourself and run `python scripts/download_atus.py --years <year> --register`.
 
-| File | Contents |
-| --- | --- |
-| `episodes.parquet` | One row per episode: diary-relative start/end (minute 0 = 04:00), duration, six-digit code, category |
-| `diaries.parquet` | One row per diary: validation checks, exclusion reason, split |
-| `metadata.parquet` | Weights and demographics, kept out of model inputs |
-| `sequences.npz` | Valid diaries: `case_ids`, `split`, `seq` (N×288 category indices), `counts` (N×13 bins per category), `clock_features` (288×2 sin/cos), `categories` |
-| `split.csv` | Respondent split (2022: train/val, seed 42) |
-| `category_mapping.yaml`, `source_manifest.csv`, `resolved_config.yaml`, `prep_report.json` | Provenance for the run |
-
-An aggregate report is also written to `docs/data_report_<year>.md`.
+To run the tests: `python -m pytest`.
 
 ## Layout
 
 ```text
-configs/   data settings and versioned category mapping
-src/data/  download, ingestion, mapping, validation, binning, split, reports, transforms
-src/baselines/   totals and engineered timing features
-src/models/      two-latent sequence VAE, loss terms, training and checkpoints
-src/evaluation/  clustering, k selection, timing checks, reconstruction metrics, plotting
-scripts/   command-line entry points
-tests/     pipeline invariants
-docs/      data decisions, data reports, project status
+configs/   settings for the data and each model version
+src/       data preparation, the model, baselines, and evaluation code
+scripts/   command-line entry points for everything above
+tests/     checks on the data pipeline and the model
+docs/      results, data reports, and the pre-registered test plans
+visuals/   the figures from the paper
 ```
