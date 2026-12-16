@@ -1,13 +1,9 @@
-"""Frozen v3 evaluation (docs/preregistration_v3.md): separation, pattern recognition, reconstruction.
+"""Runs the 16 pre-registered checks (separation, groups and reconstruction) for v3 or the final model, on 2022 validation or the 2025 test.
 
 Usage:
+    python scripts/evaluate_v3_final.py --model m_big2 --target val          # the final model
     python scripts/evaluate_v3_final.py --target val                              # 2022 validation references
     python scripts/evaluate_v3_final.py --target test --confirm-preregistered     # ATUS 2025, once, after approval
-
-Frozen v3 = v1 two-latent VAE (λ_invariance = 0.3, 40 epochs) with seeds 42-47, self-budgeted decoding, and
-two disjoint 3-model ensembles (A = 42-44, B = 45-47) for groups. Probes, scalers, timing-feature fill values
-and k-means centroids are fitted on 2022 train-split rows only and applied unchanged to the target diaries.
-Writes outputs/v3/final_<target>/ and docs/v3_final_<target>.md.
 """
 
 from __future__ import annotations

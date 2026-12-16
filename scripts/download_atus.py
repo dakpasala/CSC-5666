@@ -1,11 +1,10 @@
-"""Download official ATUS files into data/raw/<year>/ and record them in data/raw/manifest.csv.
+"""Downloads the official ATUS data files and records each one, with a checksum, in data/raw/manifest.csv.
+
+If the BLS site blocks the download, put the files in data/raw/<year>/ yourself and run it with --register.
 
 Usage:
     python scripts/download_atus.py --years 2022 2023
     python scripts/download_atus.py --years 2022 --register   # checksum user-provided files instead
-
-If BLS blocks the download, place files manually in data/raw/<year>/ (from
-https://www.bls.gov/tus/data.htm) and re-run with --register.
 """
 
 import argparse

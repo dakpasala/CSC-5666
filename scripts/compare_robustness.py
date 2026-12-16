@@ -1,11 +1,7 @@
-"""Aggregate Checkpoint 5 robustness runs: mean and SD over seeds for each variant, with untrained floors.
+"""Summarizes the robustness runs: the average and spread across seeds for each model variant, next to an untrained network for reference.
 
 Usage:
     python scripts/compare_robustness.py
-
-Reads the latest run per <variant>_s<seed> in outputs/checkpoint5_robustness/, computes an untrained-network
-reference per seed, and writes outputs/checkpoint5_robustness/{per_run,summary}.csv and
-docs/checkpoint5_robustness_report.md. Validation data only (2022); 2023 untouched.
 """
 
 from __future__ import annotations

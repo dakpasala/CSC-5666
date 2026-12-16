@@ -1,18 +1,7 @@
-"""Does weekday vs weekend explain the rhythm continuum or the group instability? (2022 validation; development)
+"""Checks whether the difference between weekdays and weekends explains the unstable groups or the early-to-late scale.
 
 Usage:
     python scripts/weekday_weekend.py
-
-Uses the nine frozen 80-epoch v1 models as three disjoint 3-model ensembles (A = 42-44, B = 45-47, C = 48-50;
-concatenated timing posterior means). Day type from TUDIARYDAY (weekend = Saturday or Sunday; holidays
-counted by weekday). For k in {4, 6}:
-- pooled: k-means fitted on all train days, ARI between ensembles evaluated on weekday and on weekend
-  validation days separately;
-- stratified: k-means fitted separately on weekday train days and weekend train days, ARI on the matching
-  validation days.
-If mixing day types caused the instability, stratified ARI should be clearly higher than pooled ARI on the
-same days. Also reports how much day type shifts the continuum axes and simple rhythm measures.
-Writes docs/weekday_weekend.md (not a held-out test).
 """
 
 from __future__ import annotations

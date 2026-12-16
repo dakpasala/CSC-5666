@@ -1,14 +1,7 @@
-"""Evaluate v4 mixture-prior models (docs/v4_mixture_plan.md). 2022 validation; null models on null validation.
+"""Evaluates the v4 models, which try to learn groups during training, including the check on simulated data that has no real groups.
 
 Usage:
     python scripts/evaluate_v4.py
-
-Groups = argmax of the model's own responsibilities q(c|x) at the posterior mean. For each family (real K=4,
-real K=6, null K=6) reports cross-seed ARI (3 pairs), ARI on confident days (top half of max responsibility
-in both models), component usage, same-total sleep-midpoint ratio and totals/timing variance explained
-(real data), and the v3 separation/reconstruction metrics. v1 80-epoch references: single-model k-means on
-the timing latent (same k) and the 3-ensemble results in docs/v3_k_sweep_ensembles.md.
-Writes outputs/v4/eval/ and docs/v4_results.md.
 """
 
 from __future__ import annotations

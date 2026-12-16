@@ -1,16 +1,4 @@
-"""Model v2: amount/timing separation built into the architecture (see docs/model_v2_proposal.md).
-
-- Amount encoder sees only category proportions (no order), so z_amount cannot carry timing.
-- Timing encoder sees the full sequence plus the proportions, so z_timing is charged (via KL) only for
-  information beyond totals. Optional learned conditional prior p(z_timing | z_amount).
-- Decoder: z_timing (+ clock position) scores every (slot, activity). Sinkhorn balancing then forces each
-  slot to be a distribution and each activity column to sum to its budget (minutes as slots). Budgets come
-  from the amount head (or, as a diagnostic, from the observed counts). "Amount says how much, timing says
-  when" holds by construction.
-
-Exposes the same interface as ScheduleVAE (encode / decode / forward returning amount_mu, timing_mu,
-logits, amount_logits, ...), so training and evaluation code is shared. `logits` are row-normalised
-log-probabilities, so log_softmax leaves them unchanged.
+"""Model v2, which builds the amount/timing split into the architecture itself: the amount side only sees activity totals, and the decoder is forced to match each activity's total exactly.
 """
 
 from __future__ import annotations

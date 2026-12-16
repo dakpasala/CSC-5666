@@ -1,23 +1,7 @@
-"""Describe daily rhythm as a continuum: reproducible axes from the v1 timing latent (2022 validation; development).
+"""Looks at daily timing as a continuous scale instead of groups. It finds the main direction of variation in the timing vectors, lines it up across several models, and checks whether different models rank days in the same order.
 
 Usage:
     python scripts/continuum_axes.py
-
-Uses the nine frozen 80-epoch v1 models (seeds 42-44: outputs/checkpoint5_final/guided_s*, seeds 45-50:
-outputs/v3/base80_s*). For each model, PCA is fitted on 2022 train-split timing posterior means. Its leading
-axes are aligned to seed 42's by an orthogonal Procrustes rotation fitted on TRAIN scores only (axes with
-similar variance can rotate into each other between models, so one-to-one matching understates stability;
-the matching-only result is reported for comparison). Then:
-
-- reproducibility per axis: Spearman correlation of validation-day scores across all model pairs, and
-  agreement of tercile bands (low / middle / high) across models (share of days and Cohen's kappa);
-- ensemble stability: consensus score = mean over 3 models; three disjoint consensus sets (42-44, 45-47,
-  48-50) compared with each other;
-- interpretation: correlation of the consensus axes with plain rhythm measures (sleep midpoint, wake time,
-  bedtime, work centre, transitions) and with activity totals (an amount check);
-- figures: average day for the low / middle / high band of each axis.
-
-Writes outputs/continuum/ (per-day scores and bands, figures; git-ignored) and docs/continuum_axes.md.
 """
 
 from __future__ import annotations

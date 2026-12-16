@@ -1,10 +1,8 @@
-"""Checkpoint 1: build episode tables, validate diaries, bin sequences, split, and report.
+"""Turns the raw ATUS files into clean daily sequences: it builds the activity tables, checks every diary, cuts each day into 288 five-minute slots, and splits 2022 into training and validation.
 
 Usage:
     python scripts/prepare_data.py --year 2022
     python scripts/prepare_data.py --year 2023   # integrity check only; not split, not tuned on
-
-Writes data/processed/<year>/ (git-ignored) and an aggregate summary to docs/data_report_<year>.md.
 """
 
 from __future__ import annotations

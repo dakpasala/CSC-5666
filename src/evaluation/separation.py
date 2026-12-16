@@ -1,16 +1,4 @@
-"""Separation diagnostics for two-latent (or joint) schedule VAEs.
-
-All probes are linear (ridge, alpha by internal CV) and are fitted on TRAIN-split embeddings and scored
-on VALIDATION embeddings. Evaluation pairs are generated with a fixed seed from the validation split, so
-every model is scored on identical pairs.
-
-1. Pair sensitivity: distance between a diary's posterior mean and its transform's, divided by the
-   median distance between random validation diaries (scale-free). Ideal pattern: small for amount,
-   larger for timing.
-2. Probes: R^2 for predicting true totals and engineered timing features from each latent separately.
-3. Timing beyond totals: R^2 gain on timing features from adding a latent to the TRUE totals.
-4. Mix-and-match decoding: decode (z_amount of A, z_timing of B). Do decoded totals follow A and decoded
-   timing follow B? A diagnostic, not proof of identifiable factors.
+"""Checks how well the two vectors separate amounts from timing, using rearranged pairs, probes and vector swaps.
 """
 
 from __future__ import annotations

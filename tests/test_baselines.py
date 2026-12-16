@@ -1,4 +1,5 @@
-"""Invariants for transforms, baseline features and clustering. Synthetic sequences are fixtures only."""
+"""Tests for the rearrangements, the baseline features and the clustering. They use small made-up sequences.
+"""
 
 import numpy as np
 import pytest

@@ -1,22 +1,7 @@
-"""Survey-weighted sensitivity analysis (2022 validation diaries; development result).
+"""Repeats key results using the official ATUS survey weights, to see whether the unweighted numbers change.
 
 Usage:
     python scripts/weighted_sensitivity.py
-
-All earlier results are unweighted. ATUS deliberately oversamples weekends and some groups, so any statement
-about how common a rhythm is needs the final weight TUFINLWGT, with standard errors from the 160 replicate
-final weights (FINLWGT001-160). Per the ATUS User's Guide section 7.5:
-    Var(Ŷ0) = (4/160) Σ_r (Ŷ_r - Ŷ0)².
-Estimates are weighted means / shares Σ w y / Σ w over the 1,627 validation diaries (a random 20% respondent
-subsample, so estimates are less precise than full-sample ones).
-
-Reports, unweighted vs weighted (± replicate SE):
-1. shares of days in the low / middle / high bands of continuum axes 1 and 2 (docs/continuum_axes.md);
-2. mean rhythm measures, overall and by day type;
-3. shares of the v3 ensemble-A groups (k = 6, the 2025-test configuration) on validation days;
-4. a separation check: tree-probe R² of activity totals from the amount latent and clock-timing gain from
-   the timing latent, scored unweighted vs weighted (probes fitted unweighted on train), for 3 models.
-Writes docs/weighted_sensitivity.md.
 """
 
 from __future__ import annotations

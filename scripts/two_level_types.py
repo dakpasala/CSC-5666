@@ -1,10 +1,7 @@
-"""Two-level schedule types (docs/two_level_types_plan.md): composition types, then timing cores within each.
+"""Groups days in two steps: first by activity amounts, then by timing within each of those groups.
 
 Usage:
     python scripts/two_level_types.py
-
-2022 data only (development). Uses the nine frozen 80-epoch v1 models; no training.
-Writes outputs/two_level/ (per-day labels, figures; git-ignored) and docs/two_level_types.md.
 """
 
 from __future__ import annotations

@@ -1,20 +1,7 @@
-"""Why do the final model's groups follow sleep timing less than v3's? Two direct checks (2022 validation only).
+"""Two quick tests on 2022 validation to see why the final model's groups follow sleep timing less than v3's.
 
 Usage:
     OMP_NUM_THREADS=1 python scripts/sleep_timing_check.py
-
-Test 1: how much of each model's timing vector is explained by sleep timing versus other timing. A ridge regression
-predicts the (standardized) timing means from hand-built features, fitted on 2022 training days and scored on 2022
-validation days as the share of total variance explained (R²). Feature sets: sleep timing (sleep's centre, first
-start, last end, number of blocks), other timing (the same features for every other activity, plus the number of
-activity changes), and both. Six models per version.
-
-Test 2: remove the non-sleep timing from the final model's ensemble timing vectors (subtract a ridge prediction from
-the other-timing features, fitted on training days), re-run k-means (k = 6) and recompute the P3 sleep-midpoint
-ratio on the same validation pairs. If the extra non-sleep detail is what pulls the groups away from sleep timing,
-the ratio should rise toward v3's. v3 is put through the same procedure as a control.
-
-Exploratory: development data only, not a held-out test. Writes docs/sleep_timing_check.md.
 """
 
 from __future__ import annotations

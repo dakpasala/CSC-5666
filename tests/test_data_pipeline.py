@@ -1,4 +1,5 @@
-"""Data-pipeline invariants. Synthetic diaries here are software fixtures, not ATUS results."""
+"""Tests for the data pipeline, using small made-up diaries.
+"""
 
 from pathlib import Path
 

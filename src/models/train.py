@@ -1,4 +1,5 @@
-"""Training loop, deterministic data subsets, and checkpoint save/load."""
+"""The training loop, plus saving and loading checkpoints.
+"""
 
 from __future__ import annotations
 

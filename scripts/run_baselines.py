@@ -1,12 +1,8 @@
-"""Checkpoint 2: fit totals / timing / totals+timing clustering baselines and run timing checks.
+"""Runs the simple baselines: grouping days by their activity totals, by hand-built timing features, and by both.
 
 Usage:
     python scripts/run_baselines.py                       # configs/baselines.yaml
     python scripts/run_baselines.py --config <yaml>
-
-Everything is fitted on the 2022 train split; k and diagnostics use the validation split.
-Writes a new run directory outputs/checkpoint2/<timestamp>/ (never overwritten) and an aggregate
-summary to docs/baselines_report.md.
 """
 
 from __future__ import annotations

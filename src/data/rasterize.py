@@ -1,8 +1,4 @@
-"""Minute-level timelines and fixed-width bins.
-
-Bin b covers diary-relative minutes [b*w, (b+1)*w); minute 0 is the diary start clock (04:00 in
-ATUS). Each bin takes the category with the largest overlap. Ties go to the tied category that
-appears earliest within the bin, which is deterministic and follows the diary's own order.
+"""Cuts each day into five-minute slots, starting at 4 a.m. Each slot gets the activity that fills most of it.
 """
 
 from __future__ import annotations

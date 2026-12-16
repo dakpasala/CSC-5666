@@ -1,4 +1,5 @@
-"""Versioned activity-code -> category mapping (longest-prefix rules)."""
+"""Maps the official ATUS activity codes to our 13 activity categories.
+"""
 
 from __future__ import annotations
 

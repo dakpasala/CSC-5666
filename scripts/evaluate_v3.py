@@ -1,11 +1,8 @@
-"""Evaluate v3 experiments against the v1 baseline, the joint model and engineered features (2022 validation).
+"""Compares the v3 experiments with v1, the joint-vector model and the hand-built features, on 2022 validation.
 
 Usage:
     python scripts/evaluate_v3.py                          # all groups found
     python scripts/evaluate_v3.py --groups v1_base E1_local
-
-Groups are defined in GROUPS (run-directory glob per seed). Writes outputs/v3/eval/{per_seed.csv,cross_seed.json}
-and docs/v3_results.md. 2022 only.
 """
 
 from __future__ import annotations

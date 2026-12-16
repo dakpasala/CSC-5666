@@ -1,16 +1,7 @@
-"""How many schedule groups? k sweep for the frozen v3 ensembles (2022 validation only; development result).
+"""Tries different numbers of groups (2 to 10) for the v3 ensembles and checks how reproducible and meaningful each grouping is.
 
 Usage:
     python scripts/k_sweep_v3.py
-
-For k = 2..10, using the frozen v3 models (ensemble A = seeds 42-44, B = 45-47; concatenated timing posterior means,
-k-means n_init=50 fitted on 2022 train rows) and, for reference, engineered timing features:
-- reproducibility: ensemble A vs B ARI (all days) and on "core" days (both ensembles confident);
-- distinctness: share of variance in engineered clock-timing features explained by the groups (eta², timing)
-  vs share of variance in activity totals explained (eta², totals) — groups should differ mainly in timing;
-- meaning: among pairs with near-identical totals (≤ 60 min), sleep-midpoint difference of split vs kept pairs;
-- silhouette and smallest group share.
-Writes outputs/v3/k_sweep/k_sweep.csv and docs/v3_k_sweep.md.
 """
 
 from __future__ import annotations

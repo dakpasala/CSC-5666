@@ -1,7 +1,4 @@
-"""Read raw ATUS files and build the canonical episode table plus separate respondent metadata.
-
-All raw columns are read as strings so identifiers and leading zeros in activity codes survive.
-Numeric fields are converted explicitly, and official missing-value sentinels are decoded to NA.
+"""Reads the raw ATUS files into one table of activity episodes, plus a separate table of respondent details. IDs are kept as text so leading zeros aren't lost.
 """
 
 from __future__ import annotations

@@ -1,7 +1,4 @@
-"""Evaluate a saved VAE checkpoint: reconstruction, latent diagnostics, embeddings export, plots.
-
-Everything is rebuilt from the run directory (checkpoint + resolved config + subset IDs), so it doubles
-as the reload check: no preprocessing is refitted.
+"""Evaluates a saved model checkpoint and exports its vectors and plots, without refitting anything.
 """
 
 from __future__ import annotations

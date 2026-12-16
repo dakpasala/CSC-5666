@@ -1,18 +1,7 @@
-"""Longer training + more ensembles: group reproducibility vs k, with error bars (2022 validation; development).
+"""Tests how reproducible the groups are for different numbers of groups (2 to 10), comparing shorter and longer training.
 
 Usage:
     python scripts/k_sweep_ensembles.py
-
-80-epoch v1 models (identical settings to the 40-epoch v3 models apart from epochs):
-  A = outputs/checkpoint5_final/guided_s42-44, B = outputs/v3/base80_s45-47, C = outputs/v3/base80_s48-50.
-40-epoch reference: A40 = guided_l0.3_s42-44, B40 = base_s45-47 (one comparison only).
-Each ensemble: concatenated timing posterior means -> k-means (n_init=50) fitted on 2022 train rows.
-
-For k = 2..10 reports, per training length: mean ± SD over ensemble pairs of ARI (all days) and ARI on
-"core" days (confident in both ensembles of a pair: top half of assignment margin); share of totals and
-clock-timing variance explained by groups; same-total sleep-midpoint ratio; smallest group; and the
-single-model ARI for reference. Also writes per-day confidence labels for the 80-epoch ensemble A at k=4.
-Outputs: outputs/v3/k_sweep_ensembles/, docs/v3_k_sweep_ensembles.md.
 """
 
 from __future__ import annotations

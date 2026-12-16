@@ -1,9 +1,4 @@
-"""Total-preserving pairs for training guidance and evaluation.
-
-Each diary is paired with one transformed copy of itself: a bounded circular shift (30 min to 2 h by
-default, either direction), a swap of two non-boundary activity blocks, or (v2, optional) a split/merge
-that changes fragmentation. Pairs are always made within a split, after splitting, so a diary and its
-transform never cross splits.
+"""Makes the training pairs: each diary plus a rearranged copy of it with the same activity totals. A diary and its copy always stay in the same split.
 """
 
 from __future__ import annotations

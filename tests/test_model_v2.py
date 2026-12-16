@@ -1,4 +1,5 @@
-"""Model v2 invariants. Synthetic sequences are software fixtures; overfitting a tiny batch is a pipeline check."""
+"""Tests for model v2, using small made-up sequences.
+"""
 
 import numpy as np
 import pytest

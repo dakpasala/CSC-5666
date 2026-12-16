@@ -1,6 +1,4 @@
-"""Metrics for the v3 experiments (docs/v3_plan.md). 2022 train/validation only.
-
-All probe models, scalers and k-means centroids are fitted on train-split rows and scored on validation rows.
+"""The metrics used to evaluate v3 and the final model. Everything is fitted on 2022 training days.
 """
 
 from __future__ import annotations

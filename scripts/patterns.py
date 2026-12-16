@@ -1,10 +1,7 @@
-"""Rare-pattern discovery (ICA), pattern dashboard (probes), combined typology (docs/patterns_plan.md).
+"""Looks for rarer schedule patterns, like night work or daytime naps, in the timing vectors.
 
 Usage:
     python scripts/patterns.py
-
-2022 data only (development). Nine frozen 80-epoch v1 models; no training. Pattern labels are used for
-evaluation only, never to find the ICA directions. Writes outputs/patterns/ and docs/patterns.md.
 """
 
 from __future__ import annotations

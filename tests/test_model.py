@@ -1,6 +1,4 @@
-"""Model invariants: shapes, finite losses, gradient flow, tiny-batch overfit, checkpoint reload.
-
-Synthetic sequences are software fixtures. Overfitting a tiny batch is a pipeline check, not a result.
+"""Tests that the model works: output shapes, finite losses, gradients reaching every part, and that a saved model reloads the same.
 """
 
 import numpy as np

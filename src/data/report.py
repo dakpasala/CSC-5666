@@ -1,4 +1,5 @@
-"""Discretization-error and boundary-censoring diagnostics."""
+"""Measures what gets lost when diaries are cut into slots, and how often sleep is cut off at the 4 a.m. boundary.
+"""
 
 from __future__ import annotations
 

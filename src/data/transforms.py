@@ -1,18 +1,4 @@
-"""Total-preserving schedule transformations.
-
-Every transform keeps per-category bin counts exactly (asserted on every call) while changing the
-arrangement. They are diagnostic and training-guidance cases, not realistic diaries.
-
-- circular_shift: rotates the whole sequence by `shift` bins. Bins pushed past 04:00 wrap to the other
-  end of the window, which is an artificial boundary effect; the wrapped categories are recorded.
-- block_swap: exchanges two whole runs of different categories, moving everything between them.
-  Runs touching the window boundaries are never chosen, to avoid moving censored sleep.
-- local_shift (v3): moves one interior block earlier or later by up to `max_shift` bins, staying strictly
-  inside the interior (never past the first or last run), so clock timing changes locally without wrapping.
-- adjacent_swap (v3): exchanges two neighbouring interior runs (a local order change).
-- split_merge: changes fragmentation. "split" moves a chunk of another activity into the middle of a run
-  (one more bout of that activity); "merge" moves the segment separating two same-activity runs to just
-  after them (one fewer bout). Boundary runs are never split, merged or moved.
+"""The ways we rearrange a day without changing its totals, like shifting the whole schedule or swapping two activity blocks. Every rearrangement is checked to keep each activity's total exactly the same.
 """
 
 from __future__ import annotations

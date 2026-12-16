@@ -1,16 +1,8 @@
-"""Figures for the report and presentation, written to visuals/. 2022 validation data by default; --year 2025 draws the
-data-based figures for the already scored 2025 test year instead (all fitting still on 2022 training days).
+"""Makes the figures for the paper and presentation and saves them in visuals/. It uses the 2022 validation days by default, or the 2025 test days with --year 2025.
 
 Usage:
     OMP_NUM_THREADS=1 python scripts/make_visuals.py            # all figures
     OMP_NUM_THREADS=1 python scripts/make_visuals.py --only 2 5  # a subset (figure numbers)
-
-Models: v3 = the 40-epoch v1-design model (seed 42 for single-model figures); final = M_big2 (1.09M parameters,
-trained on 2022 train + 2023 + 2024), seeds 42-44 (ensemble A) and 45-47 (ensemble B). Probes, PCA and k-means are
-fitted on 2022 training days; everything shown is computed on 2022 validation days.
-
-Colors: the eight most common activities take the reference categorical palette in fixed order; the remaining
-five fold into a gray "other". Sequential encodings use the single-hue blue ramp.
 """
 
 from __future__ import annotations

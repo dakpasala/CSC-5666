@@ -1,12 +1,7 @@
-"""Round 2 (docs/v3_plan.md): are seed-ensemble groups reliable across independent model sets? 2022 validation.
+"""Checks whether groups made by one ensemble of three models match the groups made by a second, independent ensemble.
 
 Usage:
     python scripts/evaluate_ensembles.py
-
-For each model family (v1 baseline, E2), ensemble A = seeds 42-44 and ensemble B = seeds 45-47.
-Primary: concatenated timing posterior means -> k-means (k=6, n_init=50, fitted on train rows).
-Secondary: co-association consensus of the members' k-means labels (average linkage, 6 groups).
-Writes outputs/v3/eval/ensembles.json and docs/v3_ensembles.md.
 """
 
 from __future__ import annotations

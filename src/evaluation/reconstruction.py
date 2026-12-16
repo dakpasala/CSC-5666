@@ -1,8 +1,4 @@
-"""Reconstruction and latent diagnostics for sequence models.
-
-Accuracy alone is inflated by long majority activities (sleep), so we also report macro-F1, per-category
-duration error in minutes, transition-count error (exposes oversmoothing), and a position-majority
-reference that predicts the most common training activity at each time of day.
+"""Measures how well a model rebuilds days: accuracy, macro-F1, how many minutes each activity is off by, and the number of activity changes per day.
 """
 
 from __future__ import annotations

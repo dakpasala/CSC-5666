@@ -1,18 +1,6 @@
-"""Hand-built baseline features from binned sequences.
+"""Builds the hand-built baseline features for each day: the share of time spent on each activity, plus timing features like when each activity happens, when it first starts and last ends, and how many separate blocks it has.
 
-Totals: per-category share of the day (counts / n_bins).
-
-Timing, for each category except `unknown`:
-  present      1 if the category occurs at all
-  center_sin,  circular mean of clock time over the category's bins (mean resultant vector, so its
-  center_cos   length also reflects spread)
-  first, last  diary-relative position (0-1) of the first onset and last offset
-  bouts        number of separate within-window runs (0 when absent)
-plus the total number of category transitions in the day.
-
-Clock-time features are undefined for an absent category. They are filled with the training-set mean
-over diaries where the category is present (so after scaling they sit near 0) and the `present` flag
-carries the absence; an absent meal is never treated as a meal at midnight.
+If an activity doesn't happen at all, that's flagged directly, so a missing meal is never treated as a meal at midnight.
 """
 
 from __future__ import annotations

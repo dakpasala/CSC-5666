@@ -1,12 +1,7 @@
-"""Null dataset for the v4 fake-groups check (docs/v4_mixture_plan.md).
+"""Makes a simulated dataset with no real groups in it, to check whether a model finds groups that aren't really there. This data is made up and is never reported as ATUS results.
 
 Usage:
     python scripts/make_null_data.py
-
-Generates synthetic diaries from a frozen 80-epoch v1 model by sampling BOTH latents from N(0, I), so the
-timing latent of the generating process is a single Gaussian with no discrete groups, then decodes them with
-self-budgeted decoding. The same number of diaries and the same train/val labels as 2022 are used. Written to
-data/processed/null2022/ (git-ignored). Synthetic data: never presented as ATUS results.
 """
 
 from __future__ import annotations

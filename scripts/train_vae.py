@@ -1,11 +1,8 @@
-"""Train the two-latent schedule VAE, then reload its checkpoint from disk and evaluate it.
+"""Trains a model from a config file, then reloads the saved checkpoint and evaluates it.
 
 Usage:
     python scripts/train_vae.py --config configs/vae_smoke.yaml        # seconds; pipeline check only
     python scripts/train_vae.py --config configs/vae_checkpoint3.yaml  # Checkpoint 3 prototype
-
-Creates outputs/<output_dir>/<name>-<timestamp>/ containing the resolved config, subset IDs, category
-mapping, history, best/last checkpoints, evaluation JSON, posterior-mean embeddings and plots.
 """
 
 from __future__ import annotations

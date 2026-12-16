@@ -1,4 +1,5 @@
-"""Scaling -> optional PCA -> k-means, all fitted on training rows only; k chosen on validation."""
+"""Groups days with k-means (after scaling, with optional PCA), fitting only on training days.
+"""
 
 from __future__ import annotations
 

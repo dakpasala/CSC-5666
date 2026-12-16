@@ -1,11 +1,7 @@
-"""Diagnose model v1's weaknesses on 2022 validation (no training).
+"""Looks for v1's weak spots on the 2022 validation days, like missing short activities and unstable groups. No training happens here.
 
 Usage:
     python scripts/diagnose_v1.py
-
-Uses the frozen v1 final models (outputs/checkpoint5_final, 80 epochs, seeds 42/43/44): guided (λ=0.3),
-joint, plus engineered features. Answers the five diagnostic questions in docs/v3_plan.md and writes
-outputs/v3/diagnosis/diagnosis.json and docs/v3_diagnosis_tables.md. 2022 data only.
 """
 
 from __future__ import annotations

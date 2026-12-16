@@ -1,9 +1,7 @@
-"""Apply the pre-written v2 selection rule (docs/v2_validation_plan.md) to the sweep runs.
+"""Picks the best v2 settings from its settings sweep, using the selection rule we wrote down beforehand.
 
 Usage:
     python scripts/compare_v2_sweep.py [--base outputs/v2_sweep]
-
-Writes <base>/sweep_table.csv and docs/v2_sweep_report.md. 2022 validation only.
 """
 
 from __future__ import annotations

@@ -1,9 +1,4 @@
-"""Download ATUS files by resolving links from the official BLS year page.
-
-File URLs are never hardcoded: we fetch https://www.bls.gov/tus/data/datafiles-<year>.htm,
-collect its hrefs, and keep those matching the requested file kinds. Every downloaded file
-is recorded in data/raw/manifest.csv (source URL, retrieval date, year, sha256, filename).
-Raw files are written once and never modified.
+"""Finds and downloads the ATUS files from the official BLS pages, and records each file in data/raw/manifest.csv. Raw files are never changed after download.
 """
 
 from __future__ import annotations

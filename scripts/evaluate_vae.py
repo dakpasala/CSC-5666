@@ -1,4 +1,4 @@
-"""Re-evaluate a saved VAE run from its checkpoint alone (no retraining, no refitted preprocessing).
+"""Re-evaluates a saved model straight from its checkpoint, without retraining anything.
 
 Usage:
     python scripts/evaluate_vae.py --run outputs/checkpoint3/<run-dir> [--checkpoint best.pt|last.pt]

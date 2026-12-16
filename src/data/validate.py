@@ -1,4 +1,5 @@
-"""Per-diary integrity checks. Invalid diaries are logged with reasons, never silently repaired."""
+"""Checks each diary for problems. Bad diaries are logged with a reason and left out, never patched.
+"""
 
 from __future__ import annotations
 

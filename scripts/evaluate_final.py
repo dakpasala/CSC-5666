@@ -1,12 +1,8 @@
-"""Final evaluation of frozen models against the pre-registered criteria (docs/preregistration.md).
+"""Runs v1's pre-registered evaluation: every check we set in advance, scored on 2022 validation or the 2023 test.
 
 Usage:
     python scripts/evaluate_final.py --target val                     # 2022 validation (references)
     python scripts/evaluate_final.py --target test --confirm-preregistered   # 2023, once, after approval
-
-Everything is fitted on 2022 TRAIN-split data only (probe models, scalers, k-means centroids, timing-feature
-fill values) and applied unchanged to the target diaries. Models are the latest runs named <variant>_s<seed>
-in --runs-dir. Writes outputs/checkpoint5_final/eval_<target>/ and docs/final_results_<target>.md.
 """
 
 from __future__ import annotations

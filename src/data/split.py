@@ -1,4 +1,5 @@
-"""Deterministic respondent-level split. Each ATUS respondent contributes exactly one diary."""
+"""Splits respondents into training and validation sets, the same way every time. Each respondent has exactly one diary.
+"""
 
 from __future__ import annotations
 

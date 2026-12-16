@@ -1,12 +1,4 @@
-"""Try a trained model on one diary and a rearranged copy of it (a hands-on demo, not an evaluation).
-
-Picks one real diary, makes a total-preserving copy (circular shift or block swap), runs both through a trained
-v1 checkpoint and prints:
-- that the totals are identical;
-- how far the amount and timing vectors move, relative to the typical distance between two random diaries
-  (the same scale as the pair-sensitivity metric);
-- the true vs rebuilt timelines as text (one character per 30 minutes);
-- optionally, a swap test with a second diary: A's amount vector + B's timing vector.
+"""A small hands-on demo: runs one diary and a rearranged copy of it through a trained model and shows how much each vector moves.
 
 Examples:
     python scripts/try_pair.py                                  # random 2022 validation diary, 1-hour shift

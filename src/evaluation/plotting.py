@@ -1,7 +1,4 @@
-"""Shared plotting style for diary timelines and time-of-day profiles.
-
-The eight most common categories get fixed hues (reference categorical palette, light mode); the
-rarest five fold into one gray band so hues stay distinguishable. Color follows the category, never rank.
+"""Shared colors and styles for the timeline and activity plots.
 """
 
 from __future__ import annotations

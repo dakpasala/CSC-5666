@@ -1,13 +1,7 @@
-"""Plot example diaries (minute-level vs binned) and an aggregate time-of-day activity profile.
+"""Plots a few example diaries and the average share of each activity by time of day. These plots show individual diaries, so they stay out of the repo.
 
 Usage:
     python scripts/plot_examples.py --year 2022
-
-Examples are drawn at random from the TRAIN split only. Figures go to outputs/checkpoint1/<year>/
-(git-ignored, because the example panels show individual respondent records).
-
-Colors: the eight most common categories get fixed hues; the five rarest are folded into one gray
-"other (folded)" band so the categorical palette stays distinguishable. Full detail stays in the data.
 """
 
 from __future__ import annotations

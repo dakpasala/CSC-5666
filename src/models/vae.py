@@ -1,15 +1,6 @@
-"""Two-latent sequence VAE for daily schedules.
+"""The model. The encoder reads a whole day and produces an amount vector and a timing vector. The decoder rebuilds each five-minute slot from those two vectors and the time of day.
 
-Encoder: activity embedding + clock features -> bidirectional GRU -> mean-pooled day summary ->
-separate Gaussian heads for an `amount` latent and a `timing` latent.
-Decoder: at each position, an MLP sees [z_amount, z_timing, position features] and outputs category
-logits. It never sees the input sequence, so everything it reconstructs must pass through the latents.
-Optional GRU decoder (decoder_type="gru"): the same inputs read in order by a bidirectional GRU, so neighbouring
-positions can coordinate (block lengths, boundaries). It is not autoregressive: it never sees true activities.
-Amount head: optional auxiliary MLP predicting per-category proportions from z_amount (Checkpoint 4).
-
-Separate heads alone do not make the latents mean "amount" and "timing"; that requires the guidance
-added in Checkpoint 4 (paired transforms + invariance + amount prediction).
+The decoder never sees the original day, so everything it rebuilds has to pass through the two vectors. The amount head predicts each activity's share of the day from the amount vector, which keeps that vector holding the totals.
 """
 
 from __future__ import annotations

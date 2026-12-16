@@ -1,17 +1,9 @@
-"""Training objective with every term reported separately.
+"""The training loss. It adds up the reconstruction error, the KL terms, the pair rule and the amount head's error, and reports each one separately:
 
-loss = reconstruction + beta_amount * KL_amount + beta_timing * KL_timing
-       + lambda_invariance * amount_invariance + lambda_amount * amount_prediction
+    loss = reconstruction + beta_amount * KL_amount + beta_timing * KL_timing
+           + lambda_invariance * amount_invariance + lambda_amount * amount_prediction
 
-Reduction convention (fixed so the scale does not drift with sequence length):
-- reconstruction: categorical cross-entropy averaged over positions and diaries (nats per position);
-- KL terms (to N(0, I); to the learned conditional prior for z_timing in v2; to a learned Gaussian mixture in v4): summed over latent dimensions, averaged over diaries, then DIVIDED BY the number of positions.
-  With both betas = 1 the total is the negative ELBO divided by T (nats per position).
-- amount_prediction: cross-entropy between true category proportions and the amount head's softmax.
-- timing_supervision (v3, optional): masked MSE between a timing head on z_timing and engineered clock features
-  (circular centre, first onset, last offset per activity). This is explicit supervision with engineered features.
-- amount_invariance: mean squared distance between amount posterior means of a diary and its
-  total-preserving transform (needs pairs; Checkpoint 4). Zero when no pair batch is given.
+The KL terms are divided by the number of slots, so every term is on the same per-slot scale.
 """
 
 from __future__ import annotations

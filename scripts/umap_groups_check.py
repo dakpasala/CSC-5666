@@ -1,17 +1,7 @@
-"""Do groups get more reproducible if k-means runs on a UMAP map instead of the raw timing vectors? (2022 validation)
+"""Checks whether groups become more reproducible if k-means runs on a UMAP map of the timing vectors instead of the vectors themselves.
 
 Usage:
     OMP_NUM_THREADS=1 python scripts/umap_groups_check.py
-
-For the final model's two ensembles (A = seeds 42-44, B = 45-47; 48 concatenated timing means each), groups are
-formed two ways: k-means (k = 6, 50 restarts) on the vectors as now, and k-means on a UMAP map fitted on 2022
-training days (validation days placed with UMAP's transform). For each UMAP setting we report ensemble A vs B ARI,
-the ARI between UMAP seeds for the same ensemble (UMAP's own randomness), the sleep-midpoint ratio (P3) and the
-timing-split AUC (P4). The hand-built timing features go through the same UMAP + k-means as a control: if UMAP
-raises their agreement too, a gain says more about UMAP than about the learned vectors.
-
-Exploratory: 2022 development data only; nothing here changes the final model or its 2025 results.
-Writes docs/umap_groups_check.md and outputs/v3/umap_groups_check.csv.
 """
 
 from __future__ import annotations

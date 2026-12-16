@@ -1,10 +1,7 @@
-"""Score the pre-registered v2 criteria (docs/preregistration_v2.md) mechanically from evaluate_v2 output.
+"""Scores v2's pre-registered checks from the evaluation output.
 
 Usage:
     python scripts/score_v2_criteria.py --target test     # or val, to reproduce the validation column
-
-Reads outputs/v2/eval_<target>/{per_run.csv,clusters.json}; writes docs/v2_criteria_<target>.md.
-Written before the 2024 results were seen.
 """
 
 from __future__ import annotations

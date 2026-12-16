@@ -1,13 +1,7 @@
-"""Compare Checkpoint 4 variants side by side and apply the pre-registered lambda_invariance rule.
+"""Compares the early model variants side by side and picks the pair rule's weight, using a rule we set before testing.
 
 Usage:
     python scripts/compare_checkpoint4.py [--cp3-run outputs/checkpoint3/<run>]
-
-Uses the latest run directory for each variant in outputs/checkpoint4/. Adds two reference rows:
-- `cp3_no_pairs`: the Checkpoint 3 model (no pairs, no guidance), if a run is given or found.
-- `untrained`: the same architecture with random initial weights. Because the encoder mean-pools over the
-  day, even untrained latents carry linear information about totals; probe numbers must beat this row.
-Writes outputs/checkpoint4/comparison.csv and docs/checkpoint4_report.md (aggregate only, validation data).
 """
 
 from __future__ import annotations

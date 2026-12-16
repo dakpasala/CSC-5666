@@ -1,11 +1,4 @@
-"""Checks that the evaluation can see temporal organization when activity totals match.
-
-1. Transform sensitivity: total-preserving circular shifts and block swaps of validation diaries.
-   A totals-only representation must not move at all; a timing-aware one should.
-2. Matched-totals pairs: real validation diaries whose nearest neighbour by totals is within a few
-   minutes. Do timing features still separate them, and do clusterings put them together?
-3. Totals -> timing predictability: how much of each timing feature a linear model of totals explains.
-   R^2 well below 1 means timing carries information that totals do not.
+"""Sanity checks that our evaluation can actually see differences in timing when two days have the same activity totals.
 """
 
 from __future__ import annotations

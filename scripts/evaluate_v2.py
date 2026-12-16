@@ -1,13 +1,8 @@
-"""Evaluate model v2 against the frozen v1 models (docs/v2_validation_plan.md).
+"""Evaluates v2 and compares it with the v1 models, on 2022 validation or the 2024 test.
 
 Usage:
     python scripts/evaluate_v2.py --target val                               # 2022 validation
     python scripts/evaluate_v2.py --target test --confirm-preregistered      # ATUS 2024, once, after approval
-
-All fitting (probes, scalers, k-means centroids, timing-feature fill values) uses 2022 TRAIN-split data only.
-v2 reconstruction uses budgets predicted from its own amount latent (exact-budget decoding; soft CE with
-predicted budgets). v1 uses per-slot argmax and softmax CE. Writes outputs/v2/eval_<target>/ and
-docs/v2_results_<target>.md. The frozen v1 evaluation (scripts/evaluate_final.py) is left untouched.
 """
 
 from __future__ import annotations
